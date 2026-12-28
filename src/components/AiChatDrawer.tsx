@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   getProviderPreset,
   loadAiConfig,
@@ -73,6 +74,7 @@ export function AiChatDrawer() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmClearChat, setConfirmClearChat] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -190,10 +192,7 @@ export function AiChatDrawer() {
             <div className="flex items-center gap-1">
               {messages.length > 0 && (
                 <button
-                  onClick={() => {
-                    setMessages([]);
-                    setError('');
-                  }}
+                  onClick={() => setConfirmClearChat(true)}
                   title="Xóa hội thoại"
                   className="rounded-lg p-1.5 text-[#98A2B3] hover:bg-[#1C2230] hover:text-[#E04038]"
                 >
@@ -336,6 +335,20 @@ export function AiChatDrawer() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmClearChat}
+        title="Xóa lịch sử hội thoại?"
+        description="Toàn bộ tin nhắn trong khung chat Trợ lý AI hiện tại sẽ bị xóa."
+        confirmLabel="Xóa hội thoại"
+        tone="danger"
+        onConfirm={() => {
+          setMessages([]);
+          setError('');
+          setConfirmClearChat(false);
+        }}
+        onCancel={() => setConfirmClearChat(false)}
+      />
     </>
   );
 }

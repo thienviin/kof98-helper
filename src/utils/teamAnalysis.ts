@@ -11,12 +11,21 @@ export function normalizeStr(s: string): string {
     .trim();
 }
 
+const PARTNER_ALIASES: Record<string, string> = {
+  'athena 2002um': 'athena 2002 um',
+  'robert 2002um': 'robert 2002 um',
+  'terrry': 'terry',
+  'clark nhanh manh': 'clark manh bao',
+  'geese nam tran': 'geese nam tran ba vuong',
+  'clone zero': 'zero',
+};
+
 export function matchesPartnerName(partnerName: string, fighterName: string): boolean {
-  const p = normalizeStr(partnerName);
+  const rawP = normalizeStr(partnerName);
+  const p = PARTNER_ALIASES[rawP] || rawP;
   const f = normalizeStr(fighterName);
   if (!p || !f) return false;
   if (p === f) return true;
-  // Exact word boundary check for short names like "K'" or "Ash"
   const pWords = p.split(' ');
   const fWords = f.split(' ');
   if (pWords.length === 1 && pWords[0].length <= 3) {

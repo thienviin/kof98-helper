@@ -15,7 +15,8 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { AiConfigCard } from '../components/AiConfigCard';
-import { RARITY_META, ROLE_META, type AppBackup, type Rarity } from '../types';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { RARITY_META, ROLE_META, APTITUDE_SHORT, type AppBackup, type Rarity } from '../types';
 
 export function AccountPage() {
   const {
@@ -35,6 +36,13 @@ export function AccountPage() {
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [filterStatus, setFilterStatus] = useState<'all_tracked' | 'owned' | 'building' | 'target'>('all_tracked');
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone: 'danger' | 'primary';
+    action: () => void;
+  } | null>(null);
 
   const stats = useMemo(() => {
     const ownedIds = new Set(
@@ -46,6 +54,8 @@ export function AccountPage() {
       LR: { total: 0, owned: 0 },
       UR: { total: 0, owned: 0 },
       SR: { total: 0, owned: 0 },
+      R: { total: 0, owned: 0 },
+      N: { total: 0, owned: 0 },
     };
     for (const f of fighters) {
       byRarity[f.rarity].total++;
@@ -91,7 +101,21 @@ export function AccountPage() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as AppBackup;
-      await importBackup(parsed);
+      if (!parsed || parsed.app !== 'kof98-companion') {
+        throw new Error("File backup không đúng định dạng KOF'98 Helper.");
+      }
+      setConfirmState({
+        title: 'Khôi phục từ file backup?',
+        description: `Ghi đè toàn bộ dữ liệu hiện tại bằng ${parsed.userRoster?.length || 0} võ sĩ và ${parsed.savedTeams?.length || 0} đội hình từ file "${file.name}".`,
+        confirmLabel: 'Khôi phục ngay',
+        tone: 'danger',
+        action: () => {
+          setConfirmState(null);
+          void importBackup(parsed).catch((err) =>
+            showToast(err instanceof Error ? err.message : 'Lỗi khôi phục.', 'warning')
+          );
+        },
+      });
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'Không đọc được file sao lưu.',
@@ -143,18 +167,18 @@ export function AccountPage() {
       </div>
 
       {/* Rarity Progress */}
-      <div className="kof-card grid grid-cols-1 gap-4 rounded-2xl p-4 sm:grid-cols-3">
-        {(['LR', 'UR', 'SR'] as const).map((r) => {
+      <div className="kof-card grid grid-cols-2 gap-4 rounded-2xl p-4 sm:grid-cols-3 lg:grid-cols-5">
+        {(['LR', 'UR', 'SR', 'R', 'N'] as const).map((r) => {
           const item = stats.byRarity[r];
           const pct = item.total ? Math.round((item.owned / item.total) * 100) : 0;
           return (
             <div key={r} className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className={`rounded px-2 py-0.5 text-[10px] ${RARITY_META[r].badge}`}>
-                  {r === 'LR' ? 'Tư chất 15' : r}
+                  {APTITUDE_SHORT[r]}
                 </span>
-                <span className="font-bold text-[#CBD5E1]">
-                  {item.owned} / {item.total} ({pct}%)
+                <span className="tabular-nums font-bold text-[#CBD5E1]">
+                  {item.owned}/{item.total} ({pct}%)
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-[#0E1118]">
@@ -164,7 +188,11 @@ export function AccountPage() {
                       ? 'bg-gradient-to-r from-[#D4A843] to-[#E04038]'
                       : r === 'UR'
                         ? 'bg-gradient-to-r from-[#A855F7] to-[#F59E0B]'
-                        : 'bg-gradient-to-r from-[#38BDF8] to-[#6366F1]'
+                        : r === 'SR'
+                          ? 'bg-gradient-to-r from-[#38BDF8] to-[#6366F1]'
+                          : r === 'R'
+                            ? 'bg-gradient-to-r from-[#10B981] to-[#0D9488]'
+                            : 'bg-gradient-to-r from-[#64748B] to-[#475569]'
                   }`}
                   style={{ width: `${pct}%` }}
                 />
@@ -214,7 +242,18 @@ export function AccountPage() {
               Kiểm tra cập nhật
             </button>
             <button
-              onClick={() => refreshFromNetwork(true)}
+              onClick={() =>
+                setConfirmState({
+                  title: 'Tải lại toàn bộ cache?',
+                  description: 'Tải lại toàn bộ dữ liệu võ sĩ, viện trợ, tính năng từ máy chủ (dữ liệu cá nhân của bạn vẫn được giữ nguyên).',
+                  confirmLabel: 'Tải lại',
+                  tone: 'primary',
+                  action: () => {
+                    setConfirmState(null);
+                    void refreshFromNetwork(true);
+                  },
+                })
+              }
               disabled={isSyncing}
               className="kof-btn-surface rounded-xl px-3.5 py-2 text-xs font-bold text-[#E2E8F0] disabled:opacity-60"
             >
@@ -320,7 +359,7 @@ export function AccountPage() {
                       {f.nameVi}
                     </div>
                     <div className="text-[11px] text-[#98A2B3]">
-                      {f.rarity} · {ROLE_META[f.role].label}
+                      {APTITUDE_SHORT[f.rarity]} · {ROLE_META[f.role].label}
                       {st.serverDiffNote ? ' · Có ghi chú riêng' : ''}
                     </div>
                   </div>
@@ -369,12 +408,26 @@ export function AccountPage() {
 
                   <select
                     value={st.status}
-                    onChange={(e) =>
-                      upsertFighterState(f.id, {
-                        status: e.target.value as typeof st.status,
-                        owned: e.target.value === 'owned' || e.target.value === 'building',
-                      })
-                    }
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as typeof st.status;
+                      if (nextStatus === 'none' && (st.owned || st.status !== 'none')) {
+                        setConfirmState({
+                          title: `Bỏ theo dõi ${f.nameVi}?`,
+                          description: 'Trạng thái sở hữu của võ sĩ này sẽ chuyển về Chưa có.',
+                          confirmLabel: 'Bỏ theo dõi',
+                          tone: 'danger',
+                          action: () => {
+                            setConfirmState(null);
+                            void upsertFighterState(f.id, { status: 'none', owned: false });
+                          },
+                        });
+                        return;
+                      }
+                      void upsertFighterState(f.id, {
+                        status: nextStatus,
+                        owned: nextStatus === 'owned' || nextStatus === 'building',
+                      });
+                    }}
                     className="rounded-lg border border-[#242B3A] bg-[#141821] px-2 py-1 font-semibold text-[#CBD5E1]"
                   >
                     <option value="none">Bỏ theo dõi</option>
@@ -388,6 +441,16 @@ export function AccountPage() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        tone={confirmState?.tone}
+        onConfirm={() => confirmState?.action()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 }

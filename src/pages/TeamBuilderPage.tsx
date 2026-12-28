@@ -16,8 +16,9 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { analyzeTeam, normalizeStr } from '../utils/teamAnalysis';
-import { ROLE_META, type FighterRole, type Rarity, type SavedTeam } from '../types';
+import { ROLE_META, APTITUDE_SHORT, type FighterRole, type Rarity, type SavedTeam } from '../types';
 
 function createEmptyTeam(name = 'Đội hình mới'): SavedTeam {
   return {
@@ -42,6 +43,13 @@ export function TeamBuilderPage() {
   const [pickRarity, setPickRarity] = useState<'ALL' | Rarity>('ALL');
   const [pickRole, setPickRole] = useState<'ALL' | FighterRole>('ALL');
   const [onlyOwned, setOnlyOwned] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone: 'danger' | 'primary';
+    action: () => void;
+  } | null>(null);
 
   const fighterById = useMemo(() => new Map(fighters.map((f) => [f.id, f])), [fighters]);
   const strikerById = useMemo(() => new Map(strikers.map((s) => [s.id, s])), [strikers]);
@@ -91,10 +99,28 @@ export function TeamBuilderPage() {
     setPicker(null);
   };
 
-  const handleSave = async () => {
+  const performSave = async () => {
     const clean = { ...draft, name: draft.name.trim() || 'Đội hình chưa đặt tên' };
     await saveTeam(clean);
     setDraft(clean);
+  };
+
+  const handleSave = () => {
+    const exists = savedTeams.some((t) => t.id === draft.id);
+    if (exists) {
+      setConfirmState({
+        title: 'Lưu thay đổi đội hình?',
+        description: `Cập nhật lại đội hình "${draft.name.trim() || 'Đội hình chưa đặt tên'}" với bố trí hiện tại.`,
+        confirmLabel: 'Lưu cập nhật',
+        tone: 'primary',
+        action: () => {
+          setConfirmState(null);
+          void performSave();
+        },
+      });
+      return;
+    }
+    void performSave();
   };
 
   const handleDuplicate = async () => {
@@ -108,12 +134,24 @@ export function TeamBuilderPage() {
     setDraft(copy);
   };
 
-  const handleDelete = async (id: string) => {
-    await deleteTeam(id);
-    if (draft.id === id) {
-      const remaining = savedTeams.filter((t) => t.id !== id);
-      setDraft(remaining[0] ? structuredClone(remaining[0]) : createEmptyTeam('Đội hình mới'));
-    }
+  const handleDelete = (id: string) => {
+    const targetTeam = savedTeams.find((t) => t.id === id);
+    setConfirmState({
+      title: 'Xóa đội hình?',
+      description: `Bạn có chắc muốn xóa đội hình "${targetTeam?.name || 'này'}"? Hành động này không thể hoàn tác.`,
+      confirmLabel: 'Xóa đội hình',
+      tone: 'danger',
+      action: () => {
+        setConfirmState(null);
+        void (async () => {
+          await deleteTeam(id);
+          if (draft.id === id) {
+            const remaining = savedTeams.filter((t) => t.id !== id);
+            setDraft(remaining[0] ? structuredClone(remaining[0]) : createEmptyTeam('Đội hình mới'));
+          }
+        })();
+      },
+    });
   };
 
   const pickerFighters = useMemo(() => {
@@ -590,7 +628,7 @@ export function TeamBuilderPage() {
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {picker.kind === 'main' &&
-                  (['ALL', 'LR', 'UR', 'SR'] as const).map((r) => (
+                  (['ALL', 'LR', 'UR', 'SR', 'R', 'N'] as const).map((r) => (
                     <button
                       key={r}
                       onClick={() => setPickRarity(r)}
@@ -600,7 +638,7 @@ export function TeamBuilderPage() {
                           : 'border-[#242B3A] bg-[#0E1118] text-[#98A2B3]'
                       }`}
                     >
-                      {r === 'ALL' ? 'Mọi TC' : r === 'LR' ? 'TC 15' : r}
+                      {r === 'ALL' ? 'Mọi TC' : APTITUDE_SHORT[r]}
                     </button>
                   ))}
                 {(['ALL', 'da', 've', 'ki'] as const).map((rl) => (
@@ -666,7 +704,7 @@ export function TeamBuilderPage() {
                             )}
                           </div>
                           <div className="truncate text-[11px] text-[#98A2B3]">
-                            {f.rarity === 'LR' ? 'TC 15' : f.rarity} · {ROLE_META[f.role].label}
+                            {APTITUDE_SHORT[f.rarity]} · {ROLE_META[f.role].label}
                             {f.soulType ? ` · ${f.soulType}` : ''}
                           </div>
                         </div>
@@ -694,6 +732,16 @@ export function TeamBuilderPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel}
+        tone={confirmState?.tone}
+        onConfirm={() => confirmState?.action()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 }

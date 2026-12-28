@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { ROLE_META, type FighterRole, type Rarity, RARITY_META } from '../types';
+import { ROLE_META, APTITUDE_NUM, type FighterRole, type Rarity, RARITY_META } from '../types';
 
 interface FighterAvatarProps {
   name: string;
@@ -50,7 +50,11 @@ export function FighterAvatar({
         ? 'border-[#C084FC]/75 shadow-[0_0_0_1px_rgba(168,85,247,0.22),0_6px_18px_-8px_rgba(168,85,247,0.6)]'
         : rarity === 'SR'
           ? 'border-[#7DD3FC]/70 shadow-[0_0_0_1px_rgba(56,189,248,0.2),0_6px_16px_-8px_rgba(56,189,248,0.55)]'
-          : 'border-white/10 shadow-[0_4px_12px_-6px_rgba(0,0,0,0.75)]';
+          : rarity === 'R'
+            ? 'border-emerald-400/70 shadow-[0_0_0_1px_rgba(16,185,129,0.2),0_6px_16px_-8px_rgba(16,185,129,0.5)]'
+            : rarity === 'N'
+              ? 'border-slate-400/60 shadow-[0_4px_12px_-6px_rgba(0,0,0,0.75)]'
+              : 'border-white/10 shadow-[0_4px_12px_-6px_rgba(0,0,0,0.75)]';
 
   const roleMeta = ROLE_META[role];
 
@@ -83,7 +87,7 @@ export function FighterAvatar({
         <span
           className={`tabular-nums absolute left-0.5 top-0.5 rounded-md px-1 py-0.5 text-[9px] leading-none shadow-md ${RARITY_META[rarity].badge}`}
         >
-          {rarity === 'LR' ? '15' : rarity}
+          {APTITUDE_NUM[rarity]}
         </span>
       )}
     </div>

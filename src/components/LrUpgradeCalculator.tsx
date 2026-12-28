@@ -16,7 +16,7 @@ import {
   sumGateBeads,
   formatGoldWan,
 } from '../data/lrUpgradeCosts';
-import type { Rarity } from '../types';
+import { APTITUDE_LABEL, type Rarity } from '../types';
 
 interface LrUpgradeCalculatorProps {
   fighterName: string;
@@ -102,7 +102,7 @@ export function LrUpgradeCalculator({
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
           <span>
-            Võ sĩ này thuộc tư chất <strong>{rarity}</strong>. Bảng nguyên liệu dưới đây tính chuẩn
+            Võ sĩ này thuộc <strong>{APTITUDE_LABEL[rarity]}</strong>. Bảng nguyên liệu dưới đây tính chuẩn
             cho tướng <strong>tư chất 15</strong> theo yêu cầu của bạn.
           </span>
         </div>

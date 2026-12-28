@@ -14,7 +14,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { normalizeStr } from '../utils/teamAnalysis';
-import { ROLE_META, type FighterRole, type Rarity } from '../types';
+import { ROLE_META, APTITUDE_SHORT, type FighterRole, type Rarity } from '../types';
 
 export function FightersPage() {
   const { fighters, userRoster, upsertFighterState, compareIds, toggleCompare } = useAppStore();
@@ -109,7 +109,7 @@ export function FightersPage() {
       return true;
     });
 
-    const rRank = { LR: 0, UR: 1, SR: 2 };
+    const rRank: Record<Rarity, number> = { LR: 0, UR: 1, SR: 2, R: 3, N: 4 };
     const getPowerTuple = (f: (typeof fighters)[number], st?: (typeof userRoster)[string]) => {
       const owned = Boolean(st?.owned);
       const stars = owned ? st?.stars || 0 : 0;
@@ -117,7 +117,8 @@ export function FightersPage() {
       const rank = owned ? st?.rankIndex || 0 : 0;
       const weapon = owned && st?.weaponMax ? 1 : 0;
       const backSoul = owned ? st?.backSoulLevel || 0 : 0;
-      const rarityPower = f.rarity === 'LR' ? 3 : f.rarity === 'UR' ? 2 : 1;
+      const rarityPower =
+        f.rarity === 'LR' ? 5 : f.rarity === 'UR' ? 4 : f.rarity === 'SR' ? 3 : f.rarity === 'R' ? 2 : 1;
       // Composite score weighted: Bát môn & Sao & Đẳng > Vũ khí MAX & Hồn lực sau > Tư chất
       const score =
         stars * 10000 +
@@ -208,7 +209,7 @@ export function FightersPage() {
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             className="kof-btn-surface rounded-xl px-3.5 py-2 text-xs font-bold text-[#E2E8F0] focus:border-[#D4A843]/60 focus:outline-none"
           >
-            <option value="newest" className="bg-[#11141C]">Mới nhất (TC 15→SR)</option>
+            <option value="newest" className="bg-[#11141C]">Mới nhất (TC 15→11)</option>
             <option value="oldest" className="bg-[#11141C]">Cũ nhất</option>
             <option value="name" className="bg-[#11141C]">Tên A → Z</option>
             <option value="rarity" className="bg-[#11141C]">Tư chất</option>
@@ -239,7 +240,7 @@ export function FightersPage() {
 
         {/* Rarity & Role Chip Row */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['ALL', 'LR', 'UR', 'SR'] as const).map((r) => {
+          {(['ALL', 'LR', 'UR', 'SR', 'R', 'N'] as const).map((r) => {
             const active = rarity === r;
             const activeCls =
               r === 'ALL'
@@ -248,7 +249,11 @@ export function FightersPage() {
                   ? 'kof-chip-active-lr'
                   : r === 'UR'
                     ? 'kof-chip-active-ur'
-                    : 'kof-chip-active-sr';
+                    : r === 'SR'
+                      ? 'kof-chip-active-sr'
+                      : r === 'R'
+                        ? 'kof-chip-active-r'
+                        : 'kof-chip-active-n';
             return (
               <button
                 key={r}
@@ -257,7 +262,7 @@ export function FightersPage() {
                   active ? activeCls : 'text-[#98A2B3]'
                 }`}
               >
-                {r === 'ALL' ? 'Tất cả' : r === 'LR' ? 'Tư chất 15' : r}
+                {r === 'ALL' ? 'Tất cả' : APTITUDE_SHORT[r]}
               </button>
             );
           })}
@@ -373,7 +378,11 @@ export function FightersPage() {
                 ? 'kof-fighter-lr'
                 : f.rarity === 'UR'
                   ? 'kof-fighter-ur'
-                  : 'kof-fighter-sr';
+                  : f.rarity === 'SR'
+                    ? 'kof-fighter-sr'
+                    : f.rarity === 'R'
+                      ? 'kof-fighter-r'
+                      : 'kof-fighter-n';
 
             return (
               <div

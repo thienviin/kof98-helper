@@ -20,8 +20,9 @@ import {
 import { createDefaultRosterEntry, useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { LrUpgradeCalculator } from '../components/LrUpgradeCalculator';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { summarizeSkill } from '../utils/skillSummary';
-import { RARITY_META, ROLE_META } from '../types';
+import { RARITY_META, ROLE_META, APTITUDE_LABEL } from '../types';
 
 type Tab = 'skills' | 'fates' | 'backsoul' | 'materials' | 'intro' | 'personal';
 
@@ -38,6 +39,7 @@ export function FighterDetailPage() {
   const [noteDraft, setNoteDraft] = useState('');
   const [openSummaries, setOpenSummaries] = useState<Record<number, boolean>>({});
   const [summaryOnlyMode, setSummaryOnlyMode] = useState<boolean>(false);
+  const [confirmClearNote, setConfirmClearNote] = useState<boolean>(false);
 
   useEffect(() => {
     setNoteDraft(state?.serverDiffNote || '');
@@ -64,6 +66,10 @@ export function FighterDetailPage() {
   const inCompare = compareIds.includes(fighter.id);
 
   const saveNote = async () => {
+    if (!noteDraft.trim() && state.serverDiffNote) {
+      setConfirmClearNote(true);
+      return;
+    }
     await upsertFighterState(fighter.id, { serverDiffNote: noteDraft });
     showToast('Đã lưu ghi chú phiên bản cá nhân!', 'success');
   };
@@ -104,7 +110,7 @@ export function FighterDetailPage() {
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-lg px-2 py-0.5 text-xs ${RARITY_META[fighter.rarity].badge}`}>
-                {fighter.rarity === 'LR' ? 'Tư chất 15' : fighter.rarity}
+                {APTITUDE_LABEL[fighter.rarity]}
               </span>
               <span
                 className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${roleMeta.bg} ${roleMeta.color} ${roleMeta.border}`}
@@ -660,6 +666,20 @@ export function FighterDetailPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmClearNote}
+        title="Xóa ghi chú cá nhân?"
+        description={`Bạn đang để trống ô ghi chú của ${fighter.nameVi}. Xác nhận xóa ghi chú đã lưu trước đó?`}
+        confirmLabel="Xóa ghi chú"
+        tone="danger"
+        onConfirm={async () => {
+          setConfirmClearNote(false);
+          await upsertFighterState(fighter.id, { serverDiffNote: '' });
+          showToast('Đã xóa ghi chú.', 'info');
+        }}
+        onCancel={() => setConfirmClearNote(false)}
+      />
     </div>
   );
 }

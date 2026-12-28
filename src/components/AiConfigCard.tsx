@@ -19,6 +19,7 @@ import {
   type AiProviderId,
 } from '../services/aiService';
 import { useAppStore } from '../store/useAppStore';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const ORDER_PRESETS: { label: string; order: AiProviderId[] }[] = [
   { label: 'Gemini → Groq → OpenRouter', order: ['gemini', 'groq', 'openrouter'] },
@@ -31,6 +32,7 @@ export function AiConfigCard() {
   const { showToast } = useAppStore();
   const [config, setConfig] = useState<AiConfig>(() => loadAiConfig());
   const [showKey, setShowKey] = useState(false);
+  const [confirmClearKey, setConfirmClearKey] = useState(false);
 
   const activeId = config.activeProvider;
   const preset = getProviderPreset(activeId);
@@ -58,8 +60,7 @@ export function AiConfigCard() {
   };
 
   const handleClearKey = () => {
-    updateCurrent({ apiKey: '' });
-    showToast(`Đã xóa API Key của ${preset.label}.`, 'info');
+    setConfirmClearKey(true);
   };
 
   const coreReadyCount = FALLBACK_CORE_PROVIDERS.filter((id) =>
@@ -329,6 +330,20 @@ export function AiConfigCard() {
       <p className="rounded-xl border border-white/[0.06] bg-[#0B0D14] px-3 py-2 text-[11px] text-[#98A2B3]">
         An toàn cho GitHub Pages Public: API Key <strong className="text-[#E2E8F0]">không</strong> nằm trong mã nguồn hay file backup JSON — chỉ lưu trên thiết bị này và gọi trực tiếp tới endpoint của nhà cung cấp bạn chọn.
       </p>
+
+      <ConfirmDialog
+        open={confirmClearKey}
+        title={`Xóa API Key (${preset.label})?`}
+        description="API key này sẽ bị xóa khỏi localStorage trên trình duyệt hiện tại."
+        confirmLabel="Xóa key"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmClearKey(false);
+          updateCurrent({ apiKey: '' });
+          showToast(`Đã xóa API Key của ${preset.label}.`, 'info');
+        }}
+        onCancel={() => setConfirmClearKey(false)}
+      />
     </div>
   );
 }

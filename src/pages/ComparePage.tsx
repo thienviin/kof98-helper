@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { GitCompare, Plus, Trash2, X, Search } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
-import { RARITY_META, ROLE_META, type Fighter } from '../types';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { RARITY_META, ROLE_META, APTITUDE_SHORT, type Fighter } from '../types';
 import { normalizeStr } from '../utils/teamAnalysis';
 
 const SKILL_MATCHERS = [
@@ -17,6 +18,7 @@ const SKILL_MATCHERS = [
 export function ComparePage() {
   const { fighters, compareIds, toggleCompare, clearCompare } = useAppStore();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [search, setSearch] = useState('');
 
   const selected = useMemo(
@@ -60,7 +62,7 @@ export function ComparePage() {
           )}
           {selected.length > 0 && (
             <button
-              onClick={clearCompare}
+              onClick={() => setConfirmClear(true)}
               className="flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-2 text-xs font-semibold text-[#98A2B3] hover:text-[#E04038]"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -119,7 +121,7 @@ export function ComparePage() {
                       </span>
                       <div className="mt-1 flex items-center gap-1">
                         <span className={`rounded px-1.5 py-0.5 text-[10px] ${RARITY_META[f.rarity].badge}`}>
-                          {f.rarity === 'LR' ? 'TC 15' : f.rarity}
+                          {APTITUDE_SHORT[f.rarity]}
                         </span>
                         <span className={`text-[11px] font-bold ${ROLE_META[f.role].color}`}>
                           {ROLE_META[f.role].label}
@@ -230,7 +232,7 @@ export function ComparePage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold text-[#F2F4F8]">{f.nameVi}</div>
                     <div className="text-[11px] text-[#98A2B3]">
-                      {f.rarity === 'LR' ? 'TC 15' : f.rarity} · {ROLE_META[f.role].label} {f.releaseDate ? `· ${f.releaseDate}` : ''}
+                      {APTITUDE_SHORT[f.rarity]} · {ROLE_META[f.role].label} {f.releaseDate ? `· ${f.releaseDate}` : ''}
                     </div>
                   </div>
                 </button>
@@ -239,6 +241,18 @@ export function ComparePage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmClear}
+        title="Xóa bảng so sánh?"
+        description={`Xóa toàn bộ ${selected.length} võ sĩ đang chọn khỏi bảng so sánh.`}
+        confirmLabel="Xóa hết"
+        tone="danger"
+        onConfirm={() => {
+          clearCompare();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
     </div>
   );
 }

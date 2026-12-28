@@ -11,7 +11,7 @@ import type {
   Striker,
   UserFighterState,
 } from '../types';
-import { ROLE_META } from '../types';
+import { ROLE_META, APTITUDE_LABEL } from '../types';
 import { normalizeStr } from '../utils/teamAnalysis';
 import { summarizeSkill } from '../utils/skillSummary';
 
@@ -260,7 +260,7 @@ export interface RagDataSources {
 
 function formatFighterCompact(f: Fighter): string {
   const roleLabel = ROLE_META[f.role].label;
-  const rarityLabel = f.rarity === 'LR' ? 'Tư chất 15' : f.rarity;
+  const rarityLabel = APTITUDE_LABEL[f.rarity];
   const tags = [...f.characterTags, ...f.skillTags].slice(0, 8).join(', ');
   const skillSummaries = f.skills
     .filter((s) => /nội tại 2|nhị môn|độc chiêu|tứ môn|tuyệt k|vũ khí|lục môn/i.test(s.tier))
@@ -298,7 +298,7 @@ export function buildSystemPrompt(question: string, data: RagDataSources): strin
     `Bạn là Trợ lý AI tích hợp trong ứng dụng cá nhân "KOF'98 Helper" (game Quyền Vương 98 / KOF'98 UM OL).
 Quy tắc trả lời:
 - Trả lời ngắn gọn, rõ ràng, dễ đọc bằng tiếng Việt.
-- Ưu tiên gọi phẩm chất LR là "Tư chất 15", gọi "Mảnh vạn năng" và "Mảnh <tên võ sĩ>".
+- Ưu tiên gọi phẩm chất theo đúng số tư chất: "Tư chất 15" (LR), "Tư chất 14" (UR), "Tư chất 13" (SR), "Tư chất 12" (R), "Tư chất 11" (N); gọi "Mảnh vạn năng" và "Mảnh <tên võ sĩ>".
 - Chỉ dựa vào dữ liệu tham khảo bên dưới để nêu chỉ số, kĩ năng, duyên, mốc mở và nguyên liệu. Nếu dữ liệu chưa có hoặc không chắc chắn, hãy nói thẳng là chưa có trong dữ liệu app — TUYỆT ĐỐI không bịa số liệu.`
   );
 

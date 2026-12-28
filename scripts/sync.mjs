@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getClassicFighters } from './classicFighters.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -689,8 +690,17 @@ async function main() {
   ).filter(Boolean);
   console.log(`  Fighter avatars saved: ${fImgOk}/${fighters.length}`);
 
-  // Sort newest first, then by rarity LR > UR > SR
-  const rarityRank = { LR: 0, UR: 1, SR: 2 };
+  // Merge permanent classic Aptitude 11 (N) & 12 (R) fighters so auto-sync never drops them
+  const existingFighterKeys = new Set(fighters.map((f) => f.id));
+  for (const cf of getClassicFighters()) {
+    if (!existingFighterKeys.has(cf.id)) {
+      fighters.push(cf);
+      existingFighterKeys.add(cf.id);
+    }
+  }
+
+  // Sort newest first, then by rarity LR > UR > SR > R > N
+  const rarityRank = { LR: 0, UR: 1, SR: 2, R: 3, N: 4 };
   fighters.sort((a, b) => {
     if (rarityRank[a.rarity] !== rarityRank[b.rarity]) return rarityRank[a.rarity] - rarityRank[b.rarity];
     if (b.releaseDate !== a.releaseDate) return (b.releaseDate || '').localeCompare(a.releaseDate || '');
@@ -811,6 +821,8 @@ async function main() {
       lr: fighters.filter((f) => f.rarity === 'LR').length,
       ur: fighters.filter((f) => f.rarity === 'UR').length,
       sr: fighters.filter((f) => f.rarity === 'SR').length,
+      r: fighters.filter((f) => f.rarity === 'R').length,
+      n: fighters.filter((f) => f.rarity === 'N').length,
       strikers: strikers.length,
       features: features.length,
       knowledge: knowledge.length,

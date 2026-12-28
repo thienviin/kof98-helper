@@ -1,4 +1,4 @@
-export type Rarity = 'LR' | 'UR' | 'SR';
+export type Rarity = 'LR' | 'UR' | 'SR' | 'R' | 'N';
 export type FighterRole = 'da' | 've' | 'ki' | 'unknown';
 
 export interface FighterFate {
@@ -114,6 +114,8 @@ export interface VersionManifest {
     lr: number;
     ur: number;
     sr: number;
+    r?: number;
+    n?: number;
     strikers: number;
     features: number;
     knowledge: number;
@@ -197,17 +199,49 @@ export const ROLE_META: Record<FighterRole, { label: string; short: string; colo
   },
 };
 
+export const APTITUDE_LABEL: Record<Rarity, string> = {
+  LR: 'Tư chất 15',
+  UR: 'Tư chất 14',
+  SR: 'Tư chất 13',
+  R: 'Tư chất 12',
+  N: 'Tư chất 11',
+};
+
+export const APTITUDE_SHORT: Record<Rarity, string> = {
+  LR: 'TC 15',
+  UR: 'TC 14',
+  SR: 'TC 13',
+  R: 'TC 12',
+  N: 'TC 11',
+};
+
+export const APTITUDE_NUM: Record<Rarity, string> = {
+  LR: '15',
+  UR: '14',
+  SR: '13',
+  R: '12',
+  N: '11',
+};
+
 export const RARITY_META: Record<Rarity, { label: string; badge: string }> = {
   LR: {
     label: 'Tư chất 15',
     badge: 'bg-gradient-to-r from-[#D4A843] to-[#E04038] text-[#0B0D12] font-black',
   },
   UR: {
-    label: 'UR',
+    label: 'Tư chất 14',
     badge: 'bg-gradient-to-r from-[#A855F7] to-[#F59E0B] text-white font-black',
   },
   SR: {
-    label: 'SR',
+    label: 'Tư chất 13',
     badge: 'bg-gradient-to-r from-[#38BDF8] to-[#6366F1] text-white font-black',
+  },
+  R: {
+    label: 'Tư chất 12',
+    badge: 'bg-gradient-to-r from-[#10B981] to-[#0D9488] text-white font-black',
+  },
+  N: {
+    label: 'Tư chất 11',
+    badge: 'bg-gradient-to-r from-[#64748B] to-[#475569] text-white font-black',
   },
 };
