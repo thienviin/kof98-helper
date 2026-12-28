@@ -52,7 +52,7 @@ export function ComparePage() {
           {selected.length < 4 && (
             <button
               onClick={() => setPickerOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E04038] px-3.5 py-2 text-xs font-black text-[#0B0D12]"
+              className="kof-btn-primary flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs"
             >
               <Plus className="h-4 w-4" />
               Thêm võ sĩ
@@ -79,7 +79,7 @@ export function ComparePage() {
           </p>
           <button
             onClick={() => setPickerOpen(true)}
-            className="mt-4 rounded-xl bg-[#D4A843] px-4 py-2 text-xs font-black text-[#0B0D12]"
+            className="kof-btn-primary mt-4 rounded-xl px-4 py-2 text-xs"
           >
             Chọn võ sĩ đầu tiên
           </button>
@@ -119,7 +119,7 @@ export function ComparePage() {
                       </span>
                       <div className="mt-1 flex items-center gap-1">
                         <span className={`rounded px-1.5 py-0.5 text-[10px] ${RARITY_META[f.rarity].badge}`}>
-                          {f.rarity}
+                          {f.rarity === 'LR' ? 'TC 15' : f.rarity}
                         </span>
                         <span className={`text-[11px] font-bold ${ROLE_META[f.role].color}`}>
                           {ROLE_META[f.role].label}
@@ -230,7 +230,7 @@ export function ComparePage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold text-[#F2F4F8]">{f.nameVi}</div>
                     <div className="text-[11px] text-[#98A2B3]">
-                      {f.rarity} · {ROLE_META[f.role].label} {f.releaseDate ? `· ${f.releaseDate}` : ''}
+                      {f.rarity === 'LR' ? 'TC 15' : f.rarity} · {ROLE_META[f.role].label} {f.releaseDate ? `· ${f.releaseDate}` : ''}
                     </div>
                   </div>
                 </button>

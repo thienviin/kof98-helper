@@ -12,12 +12,18 @@ import {
   Flame,
   NotebookPen,
   Star,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Zap,
 } from 'lucide-react';
 import { createDefaultRosterEntry, useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
+import { LrUpgradeCalculator } from '../components/LrUpgradeCalculator';
+import { summarizeSkill } from '../utils/skillSummary';
 import { RARITY_META, ROLE_META } from '../types';
 
-type Tab = 'skills' | 'fates' | 'backsoul' | 'intro' | 'personal';
+type Tab = 'skills' | 'fates' | 'backsoul' | 'materials' | 'intro' | 'personal';
 
 export function FighterDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,9 +36,13 @@ export function FighterDetailPage() {
 
   const [tab, setTab] = useState<Tab>('skills');
   const [noteDraft, setNoteDraft] = useState('');
+  const [openSummaries, setOpenSummaries] = useState<Record<number, boolean>>({});
+  const [summaryOnlyMode, setSummaryOnlyMode] = useState<boolean>(false);
 
   useEffect(() => {
     setNoteDraft(state?.serverDiffNote || '');
+    setOpenSummaries({});
+    setSummaryOnlyMode(false);
   }, [fighter?.id, state?.serverDiffNote]);
 
   if (!fighter || !state) {
@@ -63,7 +73,7 @@ export function FighterDetailPage() {
       <div className="flex items-center justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] hover:border-[#D4A843]/50 hover:text-[#F7D57E]"
+          className="kof-btn-surface inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[#E2E8F0]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Danh sách võ sĩ
@@ -94,7 +104,7 @@ export function FighterDetailPage() {
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-lg px-2 py-0.5 text-xs ${RARITY_META[fighter.rarity].badge}`}>
-                {fighter.rarity}
+                {fighter.rarity === 'LR' ? 'Tư chất 15' : fighter.rarity}
               </span>
               <span
                 className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${roleMeta.bg} ${roleMeta.color} ${roleMeta.border}`}
@@ -136,10 +146,10 @@ export function FighterDetailPage() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 onClick={() => upsertFighterState(fighter.id, { owned: !state.owned })}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                className={`kof-chip flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
                   state.owned
-                    ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
-                    : 'border-[#242B3A] bg-[#0F131B] text-[#CBD5E1] hover:border-emerald-500/40'
+                    ? 'border-emerald-400/55 bg-emerald-500/20 text-emerald-200 shadow-[inset_0_1px_0_rgba(167,243,208,0.28),0_0_14px_-6px_rgba(16,185,129,0.75)]'
+                    : 'text-[#CBD5E1]'
                 }`}
               >
                 <Check className="h-3.5 w-3.5" />
@@ -147,10 +157,10 @@ export function FighterDetailPage() {
               </button>
               <button
                 onClick={() => upsertFighterState(fighter.id, { favorite: !state.favorite })}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                className={`kof-chip flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
                   state.favorite
-                    ? 'border-[#E04038]/50 bg-[#E04038]/20 text-[#FF8882]'
-                    : 'border-[#242B3A] bg-[#0F131B] text-[#CBD5E1] hover:border-[#E04038]/40'
+                    ? 'border-[#E04038]/55 bg-[#E04038]/20 text-[#FF8882] shadow-[0_0_14px_-5px_rgba(224,64,56,0.75)]'
+                    : 'text-[#CBD5E1]'
                 }`}
               >
                 <Heart className={`h-3.5 w-3.5 ${state.favorite ? 'fill-current' : ''}`} />
@@ -158,10 +168,8 @@ export function FighterDetailPage() {
               </button>
               <button
                 onClick={() => toggleCompare(fighter.id)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                  inCompare
-                    ? 'border-[#D4A843] bg-[#D4A843]/20 text-[#F7D57E]'
-                    : 'border-[#242B3A] bg-[#0F131B] text-[#CBD5E1] hover:border-[#D4A843]/50'
+                className={`kof-chip flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  inCompare ? 'kof-chip-active-gold' : 'text-[#CBD5E1]'
                 }`}
               >
                 <GitCompare className="h-3.5 w-3.5" />
@@ -192,6 +200,7 @@ export function FighterDetailPage() {
             { id: 'skills', label: `Kĩ năng (${fighter.skills.length})`, icon: Sparkles },
             { id: 'fates', label: `Duyên & Nhãn`, icon: Shield },
             { id: 'backsoul', label: `Hồn lực sau (${fighter.backSoul.length})`, icon: Flame },
+            { id: 'materials', label: 'Nguyên liệu', icon: Calculator },
             { id: 'intro', label: 'Giới thiệu', icon: BookMarked },
             { id: 'personal', label: 'Cá nhân & Ghi chú', icon: NotebookPen },
           ] as const
@@ -226,34 +235,117 @@ export function FighterDetailPage() {
             </div>
           )}
 
+          {fighter.skills.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#202634] bg-[#0E1118] px-3.5 py-2">
+              <span className="text-[11px] text-[#98A2B3]">
+                Mẹo: bấm <strong className="text-[#F7D57E]">Tóm tắt</strong> trên từng kĩ năng dài để đọc nhanh.
+              </span>
+              <button
+                onClick={() => setSummaryOnlyMode((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  summaryOnlyMode
+                    ? 'border-[#D4A843]/60 bg-[#D4A843]/20 text-[#F7D57E]'
+                    : 'border-[#242B3A] bg-[#141821] text-[#CBD5E1] hover:border-[#D4A843]/40'
+                }`}
+              >
+                <Zap className="h-3 w-3" />
+                {summaryOnlyMode ? 'Hiện lại đầy đủ' : 'Chế độ tóm tắt nhanh'}
+              </button>
+            </div>
+          )}
+
           {fighter.skills.length === 0 ? (
             <div className="kof-card rounded-2xl p-8 text-center text-sm text-[#98A2B3]">
               Chưa có dữ liệu kĩ năng chi tiết cho võ sĩ này.
             </div>
           ) : (
-            fighter.skills.map((sk, idx) => (
-              <div key={idx} className="kof-card rounded-2xl p-4 sm:p-5">
-                <div className="flex flex-wrap items-center gap-2 border-b border-[#202634] pb-2.5">
-                  <span className="rounded-lg border border-[#D4A843]/40 bg-[#D4A843]/15 px-2.5 py-0.5 text-[11px] font-black text-[#F7D57E]">
-                    {sk.tier}
-                  </span>
-                  <h3 className="text-base font-black text-[#F2F4F8]">{sk.name}</h3>
-                </div>
-                <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-[#CBD5E1]">
-                  {sk.effects.map((eff, eIdx) => (
-                    <li key={eIdx} className="flex gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E04038]" />
-                      <span>{eff}</span>
-                    </li>
-                  ))}
-                </ul>
-                {sk.scaling && (
-                  <div className="mt-3 whitespace-pre-line rounded-xl border border-[#242B3A] bg-[#0E1118] px-3 py-2 text-xs font-medium text-[#F7D57E]">
-                    {sk.scaling}
+            fighter.skills.map((sk, idx) => {
+              const summary = summarizeSkill(sk);
+              const showSummary = summary.isLong && (summaryOnlyMode || Boolean(openSummaries[idx]));
+              const hideFull = summary.isLong && summaryOnlyMode && !openSummaries[idx];
+              return (
+                <div key={idx} className="kof-card rounded-2xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202634] pb-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg border border-[#D4A843]/40 bg-[#D4A843]/15 px-2.5 py-0.5 text-[11px] font-black text-[#F7D57E]">
+                        {sk.tier}
+                      </span>
+                      <h3 className="text-base font-black text-[#F2F4F8]">{sk.name}</h3>
+                    </div>
+
+                    {summary.isLong && (
+                      <button
+                        onClick={() =>
+                          setOpenSummaries((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                        }
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          showSummary
+                            ? 'border-[#D4A843]/60 bg-[#D4A843]/15 text-[#F7D57E]'
+                            : 'border-[#242B3A] bg-[#0E1118] text-[#98A2B3] hover:text-[#F7D57E]'
+                        }`}
+                      >
+                        <Zap className="h-3 w-3" />
+                        {summaryOnlyMode
+                          ? openSummaries[idx]
+                            ? 'Ẩn đầy đủ'
+                            : 'Xem đầy đủ'
+                          : openSummaries[idx]
+                            ? 'Ẩn tóm tắt'
+                            : 'Tóm tắt'}
+                        {(summaryOnlyMode ? openSummaries[idx] : openSummaries[idx]) ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+                    )}
                   </div>
-                )}
-              </div>
-            ))
+
+                  {showSummary && (
+                    <div className="mt-3 rounded-xl border border-[#D4A843]/35 bg-gradient-to-br from-[#D4A843]/10 to-[#E04038]/5 p-3 space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#F7D57E]">
+                          Tóm tắt nhanh:
+                        </span>
+                        {summary.tags.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md border border-[#D4A843]/35 bg-[#0E1118]/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#F7D57E]"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                      <ul className="space-y-1 text-xs leading-relaxed text-[#E2E8F0]">
+                        {summary.bullets.map((b, bIdx) => (
+                          <li key={bIdx} className="flex gap-2">
+                            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D4A843]" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {!hideFull && (
+                    <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-[#CBD5E1]">
+                      {sk.effects.map((eff, eIdx) => (
+                        <li key={eIdx} className="flex gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E04038]" />
+                          <span>{eff}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {sk.scaling && (
+                    <div className="mt-3 whitespace-pre-line rounded-xl border border-[#242B3A] bg-[#0E1118] px-3 py-2 text-xs font-medium text-[#F7D57E]">
+                      {sk.scaling}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       )}
@@ -402,6 +494,29 @@ export function FighterDetailPage() {
         </div>
       )}
 
+      {tab === 'materials' && (
+        <LrUpgradeCalculator
+          key={fighter.id}
+          fighterName={fighter.nameVi}
+          rarity={fighter.rarity}
+          currentStars={state.stars}
+          currentGates={state.gates}
+          currentRank={state.rankIndex ?? 0}
+          onUpdateStars={async (stars) => {
+            await upsertFighterState(fighter.id, { stars });
+            showToast(`Đã cập nhật ${fighter.nameVi}: ${stars}★`, 'success');
+          }}
+          onUpdateGates={async (gates) => {
+            await upsertFighterState(fighter.id, { gates });
+            showToast(`Đã cập nhật ${fighter.nameVi}: Môn ${gates}`, 'success');
+          }}
+          onUpdateRank={async (rankIndex) => {
+            await upsertFighterState(fighter.id, { rankIndex });
+            showToast(`Đã lưu đẳng cho ${fighter.nameVi}!`, 'success');
+          }}
+        />
+      )}
+
       {tab === 'intro' && (
         <div className="kof-card rounded-2xl p-5 space-y-3 text-sm text-[#CBD5E1]">
           <InfoRow label="Tên tiếng Trung" value={fighter.nameZh} />
@@ -538,7 +653,7 @@ export function FighterDetailPage() {
             />
             <button
               onClick={saveNote}
-              className="rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E04038] px-4 py-2 text-xs font-black text-[#0B0D12]"
+              className="kof-btn-primary rounded-xl px-4 py-2 text-xs"
             >
               Lưu ghi chú
             </button>

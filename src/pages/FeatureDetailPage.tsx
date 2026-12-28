@@ -69,7 +69,7 @@ export function FeatureDetailPage() {
       <div className="flex items-center justify-between gap-2">
         <Link
           to="/knowledge?tab=features"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4A843]/50 hover:text-[#F7D57E]"
+          className="kof-btn-surface inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[#E2E8F0]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Danh sách tính năng
@@ -88,32 +88,43 @@ export function FeatureDetailPage() {
       {/* Hero Header Card */}
       <div className="kof-card relative overflow-hidden rounded-2xl p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full bg-[#D4A843]/10 blur-3xl" />
-        <div className="relative space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[#D4A843]/40 bg-[#D4A843]/15 px-2.5 py-0.5 text-[11px] font-black text-[#F7D57E]">
-              <Layers className="h-3 w-3" />
-              {FEATURE_CAT_LABEL[feature.category]}
-            </span>
-            {feature.unlockDay !== null && (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#D4A843]/30 bg-[#0E1118] px-2.5 py-0.5 text-[11px] font-semibold text-[#F7D57E]">
-                <CalendarClock className="h-3 w-3" />
-                Mở: Server {feature.unlockDay} ngày
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+          {feature.imageUrl && (
+            <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-[#D4A843]/40 bg-[#0B0D14] shadow-[0_8px_24px_-12px_rgba(212,168,67,0.55)]">
+              <img
+                src={feature.imageUrl}
+                alt={feature.nameVi}
+                className="h-full w-full object-cover object-center"
+              />
+            </div>
+          )}
+          <div className="space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#D4A843]/40 bg-[#D4A843]/15 px-2.5 py-0.5 text-[11px] font-black text-[#FFE39A]">
+                <Layers className="h-3 w-3" />
+                {FEATURE_CAT_LABEL[feature.category]}
               </span>
-            )}
-            {feature.unlockLevel !== null && (
-              <span className="rounded-lg border border-[#2EA8D9]/40 bg-[#2EA8D9]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7DD3FC]">
-                Lv {feature.unlockLevel}
-              </span>
-            )}
-          </div>
+              {feature.unlockDay !== null && (
+                <span className="tabular-nums inline-flex items-center gap-1 rounded-lg border border-[#D4A843]/30 bg-[#0E1118] px-2.5 py-0.5 text-[11px] font-semibold text-[#F7D57E]">
+                  <CalendarClock className="h-3 w-3" />
+                  Mở: Server {feature.unlockDay} ngày
+                </span>
+              )}
+              {feature.unlockLevel !== null && (
+                <span className="tabular-nums rounded-lg border border-[#2EA8D9]/40 bg-[#2EA8D9]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#7DD3FC]">
+                  Lv {feature.unlockLevel}
+                </span>
+              )}
+            </div>
 
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-[#F7D57E] sm:text-3xl">
-              {feature.nameVi}
-            </h1>
-            {feature.nameZh && (
-              <p className="mt-1 text-sm text-[#98A2B3]">{feature.nameZh}</p>
-            )}
+            <div>
+              <h1 className="text-2xl font-black tracking-tight text-[#FFE39A] sm:text-3xl">
+                {feature.nameVi}
+              </h1>
+              {feature.nameZh && (
+                <p className="mt-1 text-sm text-[#98A2B3]">{feature.nameZh}</p>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -213,7 +224,7 @@ export function FeatureDetailPage() {
         />
         <button
           onClick={saveNote}
-          className="rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E04038] px-4 py-2 text-xs font-black text-[#0B0D12]"
+          className="kof-btn-primary rounded-xl px-4 py-2 text-xs"
         >
           Lưu ghi chú
         </button>

@@ -11,6 +11,8 @@ import {
   ChevronUp,
   ArrowRight,
   ExternalLink,
+  Flame,
+  Trophy,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
@@ -129,10 +131,8 @@ export function KnowledgePage() {
           <button
             key={id}
             onClick={() => setTab(id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-              tab === id
-                ? 'border-[#D4A843]/60 bg-[#D4A843]/20 text-[#F7D57E]'
-                : 'border-[#242B3A] bg-[#141821] text-[#98A2B3] hover:text-white'
+            className={`kof-chip flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
+              tab === id ? 'kof-chip-active-gold' : 'text-[#98A2B3]'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -329,62 +329,194 @@ export function KnowledgePage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {filteredFeatures.map((ft) => {
-              const existingNote = featureNotes[ft.id] || '';
-              return (
-                <Link
-                  key={ft.id}
-                  to={`/feature/${encodeURIComponent(ft.id)}`}
-                  className="kof-card kof-card-hover group flex flex-col rounded-2xl p-4 space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="rounded bg-[#1C2230] px-1.5 py-0.5 text-[10px] font-bold text-[#D4A843]">
-                        {FEATURE_CAT_LABEL[ft.category]}
-                      </span>
-                      <h3 className="mt-1 text-sm font-black text-[#F2F4F8] transition group-hover:text-[#F7D57E]">
-                        {ft.nameVi}
-                      </h3>
-                      {ft.nameZh && <div className="text-[11px] text-[#7D8798]">{ft.nameZh}</div>}
-                    </div>
-                    <div className="flex flex-col items-end gap-1 text-[10px]">
-                      {ft.unlockDay !== null && (
-                        <span className="flex items-center gap-1 rounded border border-[#D4A843]/30 bg-[#D4A843]/10 px-1.5 py-0.5 font-semibold text-[#F7D57E]">
-                          <CalendarClock className="h-3 w-3" /> {ft.unlockDay} ngày
-                        </span>
-                      )}
-                      {ft.unlockLevel !== null && (
-                        <span className="rounded border border-[#2EA8D9]/30 bg-[#2EA8D9]/10 px-1.5 py-0.5 font-semibold text-[#7DD3FC]">
-                          Lv {ft.unlockLevel}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {ft.summary && (
-                    <p className="line-clamp-2 text-xs leading-relaxed text-[#98A2B3]">{ft.summary}</p>
-                  )}
-
-                  {existingNote && (
-                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
-                      <span className="font-bold">Ghi chú: </span>
-                      {existingNote}
-                    </div>
-                  )}
-
-                  <div className="mt-auto flex items-center justify-between pt-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1 font-bold text-[#D4A843] transition group-hover:translate-x-0.5">
-                      Đọc chi tiết <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-[10px] text-[#647084]">
-                      {ft.sections.length > 0 ? `${ft.sections.length} mục` : 'Xem trang'}
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+          {/* Quick Category Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: 'ALL', label: `Tất cả (${filteredFeatures.length})`, activeCls: 'kof-chip-active-gold' },
+                {
+                  key: 'power',
+                  label: `Lực chiến (${features.filter((f) => f.category === 'power').length})`,
+                  activeCls: 'kof-chip-active-gold',
+                },
+                {
+                  key: 'mode',
+                  label: `Chế độ chơi (${features.filter((f) => f.category === 'mode').length})`,
+                  activeCls: 'kof-chip-active-ve',
+                },
+                {
+                  key: 'other',
+                  label: `Tính năng khác (${features.filter((f) => f.category === 'other').length})`,
+                  activeCls: 'kof-chip-active-ki',
+                },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.key}
+                onClick={() => setFtCat(pill.key)}
+                className={`kof-chip tabular-nums rounded-full px-3 py-1 text-xs font-bold ${
+                  ftCat === pill.key ? pill.activeCls : 'text-[#98A2B3]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
           </div>
+
+          {filteredFeatures.length === 0 ? (
+            <div className="kof-card rounded-2xl py-12 text-center text-sm text-[#98A2B3]">
+              Không tìm thấy tính năng phù hợp với bộ lọc hiện tại.
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {(
+                [
+                  {
+                    key: 'power' as const,
+                    title: 'Tính năng lực chiến',
+                    desc: 'Các hệ thống tăng chỉ số, hồn lực, nguyên tố và sức mạnh đội hình',
+                    icon: Flame,
+                    accentText: 'text-[#FFE39A]',
+                    accentBorder: 'border-[#D4A843]/40 bg-[#D4A843]/15',
+                    barCls: 'from-[#F7D57E] to-[#E04038]',
+                  },
+                  {
+                    key: 'mode' as const,
+                    title: 'Chế độ chơi',
+                    desc: 'Hoạt động đấu trường, hội quán, liên server và giải đấu',
+                    icon: Trophy,
+                    accentText: 'text-[#7DD3FC]',
+                    accentBorder: 'border-[#2EA8D9]/40 bg-[#2EA8D9]/15',
+                    barCls: 'from-[#55C7F2] to-[#3B82F6]',
+                  },
+                  {
+                    key: 'other' as const,
+                    title: 'Tính năng khác',
+                    desc: 'Chiêu mộ, sự kiện định kỳ, trao đổi võ sĩ và đặc quyền',
+                    icon: Sparkles,
+                    accentText: 'text-[#D8B4FE]',
+                    accentBorder: 'border-[#A855F7]/40 bg-[#A855F7]/15',
+                    barCls: 'from-[#C084FC] to-[#EC4899]',
+                  },
+                ]
+              )
+                .filter((g) => ftCat === 'ALL' || ftCat === g.key)
+                .map((group) => {
+                  const groupItems = filteredFeatures.filter((ft) => ft.category === group.key);
+                  if (groupItems.length === 0) return null;
+                  const GroupIcon = group.icon;
+                  return (
+                    <section key={group.key} className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${group.accentBorder}`}
+                          >
+                            <GroupIcon className={`h-4 w-4 ${group.accentText}`} />
+                          </span>
+                          <div>
+                            <h2 className={`text-base font-black tracking-tight ${group.accentText}`}>
+                              {group.title}
+                            </h2>
+                            <p className="text-[11px] text-[#7D8798]">{group.desc}</p>
+                          </div>
+                        </div>
+                        <span
+                          className={`tabular-nums rounded-full border px-2.5 py-0.5 text-[11px] font-black ${group.accentBorder} ${group.accentText}`}
+                        >
+                          {groupItems.length} mục
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                        {groupItems.map((ft) => {
+                          const existingNote = featureNotes[ft.id] || '';
+                          return (
+                            <Link
+                              key={ft.id}
+                              to={`/feature/${encodeURIComponent(ft.id)}`}
+                              className="kof-card kof-card-hover group flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row"
+                            >
+                              {/* Feature Thumbnail */}
+                              <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0D14] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:h-28 sm:w-28">
+                                {ft.imageUrl ? (
+                                  <img
+                                    src={ft.imageUrl}
+                                    alt={ft.nameVi}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-[#3B4457]">
+                                    <Layers className="h-7 w-7" />
+                                  </div>
+                                )}
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                                <span
+                                  className={`absolute bottom-1.5 left-1.5 rounded-md border bg-[#0B0D14]/88 px-1.5 py-0.5 text-[9px] font-black backdrop-blur-sm ${group.accentBorder} ${group.accentText}`}
+                                >
+                                  {FEATURE_CAT_LABEL[ft.category]}
+                                </span>
+                              </div>
+
+                              {/* Card Info */}
+                              <div className="flex min-w-0 flex-1 flex-col space-y-2">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <h3 className="truncate text-sm font-black text-[#F4F0E8] transition group-hover:text-[#FFE39A]">
+                                      {ft.nameVi}
+                                    </h3>
+                                    {ft.nameZh && (
+                                      <div className="truncate text-[11px] text-[#7D8798]">
+                                        {ft.nameZh}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex shrink-0 flex-col items-end gap-1 text-[10px]">
+                                    {ft.unlockDay !== null && (
+                                      <span className="tabular-nums flex items-center gap-1 rounded border border-[#D4A843]/30 bg-[#D4A843]/10 px-1.5 py-0.5 font-semibold text-[#F7D57E]">
+                                        <CalendarClock className="h-3 w-3" /> {ft.unlockDay} ngày
+                                      </span>
+                                    )}
+                                    {ft.unlockLevel !== null && (
+                                      <span className="tabular-nums rounded border border-[#2EA8D9]/30 bg-[#2EA8D9]/10 px-1.5 py-0.5 font-semibold text-[#7DD3FC]">
+                                        Lv {ft.unlockLevel}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {ft.summary && (
+                                  <p className="line-clamp-2 text-xs leading-relaxed text-[#98A2B3]">
+                                    {ft.summary}
+                                  </p>
+                                )}
+
+                                {existingNote && (
+                                  <div className="truncate rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+                                    <span className="font-bold">Ghi chú: </span>
+                                    {existingNote}
+                                  </div>
+                                )}
+
+                                <div className="mt-auto flex items-center justify-between pt-1 text-[11px]">
+                                  <span className="inline-flex items-center gap-1 font-bold text-[#F7D57E] transition group-hover:translate-x-0.5">
+                                    Đọc chi tiết <ArrowRight className="h-3.5 w-3.5" />
+                                  </span>
+                                  <span className="tabular-nums text-[10px] text-[#647084]">
+                                    {ft.sections.length > 0 ? `${ft.sections.length} mục` : 'Xem trang'}
+                                  </span>
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+            </div>
+          )}
         </div>
       )}
 

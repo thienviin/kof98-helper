@@ -132,9 +132,11 @@ export interface UserFighterState {
   fighterId: string;
   owned: boolean;
   favorite: boolean;
+  favoritedAt?: string;
   status: 'none' | 'owned' | 'building' | 'target';
   stars: number; // 1..7
   gates: number; // 0..8 (Bát môn)
+  rankIndex?: number; // 0..23 (Trắng -> Đỏ +4)
   weaponMax: boolean;
   backSoulLevel: number; // 0..5
   badge: string;
@@ -197,7 +199,7 @@ export const ROLE_META: Record<FighterRole, { label: string; short: string; colo
 
 export const RARITY_META: Record<Rarity, { label: string; badge: string }> = {
   LR: {
-    label: 'LR',
+    label: 'Tư chất 15',
     badge: 'bg-gradient-to-r from-[#D4A843] to-[#E04038] text-[#0B0D12] font-black',
   },
   UR: {

@@ -745,8 +745,9 @@ async function main() {
 
   const features = await mapLimit(featureMetas, CONCURRENCY, async (meta) => {
     const html = await fetchHtml(meta.href);
-    if (!html) return { ...meta, sections: [], images: meta.imageUrl ? [meta.imageUrl] : [] };
-    const art = parseGenericArticle(html, meta.nameVi);
+    const art = html ? parseGenericArticle(html, meta.nameVi) : { summary: '', sections: [], images: [] };
+    // Reuses existing local image (preserves custom user screenshots!) or downloads fresh from 98qvtw.com
+    const localImg = await downloadAvatar(meta.imageUrl || art.images[0] || '', 'features', meta.id);
     return {
       id: meta.id,
       category: meta.category,
@@ -754,7 +755,7 @@ async function main() {
       nameZh: meta.nameZh,
       unlockDay: meta.unlockDay,
       unlockLevel: meta.unlockLevel,
-      imageUrl: meta.imageUrl || art.images[0] || '',
+      imageUrl: localImg || meta.imageUrl || art.images[0] || '',
       summary: art.summary,
       sections: art.sections,
       images: art.images,

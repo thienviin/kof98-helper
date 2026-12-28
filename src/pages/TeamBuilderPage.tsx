@@ -159,21 +159,21 @@ export function TeamBuilderPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setDraft(createEmptyTeam(`Đội hình ${savedTeams.length + 1}`))}
-            className="flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D4A843]/50 hover:text-[#F7D57E]"
+            className="kof-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#E2E8F0]"
           >
             <Plus className="h-3.5 w-3.5" />
             Tạo mới
           </button>
           <button
             onClick={handleDuplicate}
-            className="flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D4A843]/50"
+            className="kof-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#E2E8F0]"
           >
             <Copy className="h-3.5 w-3.5" />
             Nhân bản
           </button>
           <button
             onClick={handleSave}
-            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E04038] px-4 py-2 text-xs font-black text-[#0B0D12]"
+            className="kof-btn-primary flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
           >
             <Save className="h-3.5 w-3.5" />
             Lưu đội hình
@@ -600,7 +600,7 @@ export function TeamBuilderPage() {
                           : 'border-[#242B3A] bg-[#0E1118] text-[#98A2B3]'
                       }`}
                     >
-                      {r === 'ALL' ? 'Mọi TC' : r}
+                      {r === 'ALL' ? 'Mọi TC' : r === 'LR' ? 'TC 15' : r}
                     </button>
                   ))}
                 {(['ALL', 'da', 've', 'ki'] as const).map((rl) => (
@@ -666,7 +666,7 @@ export function TeamBuilderPage() {
                             )}
                           </div>
                           <div className="truncate text-[11px] text-[#98A2B3]">
-                            {f.rarity} · {ROLE_META[f.role].label}
+                            {f.rarity === 'LR' ? 'TC 15' : f.rarity} · {ROLE_META[f.role].label}
                             {f.soulType ? ` · ${f.soulType}` : ''}
                           </div>
                         </div>

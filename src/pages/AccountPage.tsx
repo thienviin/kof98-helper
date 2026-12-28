@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
+import { AiConfigCard } from '../components/AiConfigCard';
 import { RARITY_META, ROLE_META, type AppBackup, type Rarity } from '../types';
 
 export function AccountPage() {
@@ -149,7 +150,9 @@ export function AccountPage() {
           return (
             <div key={r} className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className={`rounded px-2 py-0.5 text-[10px] ${RARITY_META[r].badge}`}>{r}</span>
+                <span className={`rounded px-2 py-0.5 text-[10px] ${RARITY_META[r].badge}`}>
+                  {r === 'LR' ? 'Tư chất 15' : r}
+                </span>
                 <span className="font-bold text-[#CBD5E1]">
                   {item.owned} / {item.total} ({pct}%)
                 </span>
@@ -205,7 +208,7 @@ export function AccountPage() {
             <button
               onClick={() => refreshFromNetwork(false)}
               disabled={isSyncing}
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D4A843] to-[#E04038] px-3.5 py-2 text-xs font-black text-[#0B0D12] disabled:opacity-60"
+              className="kof-btn-primary flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               Kiểm tra cập nhật
@@ -213,7 +216,7 @@ export function AccountPage() {
             <button
               onClick={() => refreshFromNetwork(true)}
               disabled={isSyncing}
-              className="rounded-xl border border-[#242B3A] bg-[#0E1118] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#D4A843]/50 disabled:opacity-60"
+              className="kof-btn-surface rounded-xl px-3.5 py-2 text-xs font-bold text-[#E2E8F0] disabled:opacity-60"
             >
               Tải lại toàn bộ cache
             </button>
@@ -229,14 +232,14 @@ export function AccountPage() {
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               onClick={handleExport}
-              className="flex items-center gap-1.5 rounded-xl border border-[#D4A843]/60 bg-[#D4A843]/15 px-3.5 py-2 text-xs font-bold text-[#F7D57E] hover:bg-[#D4A843]/25"
+              className="kof-chip kof-chip-active-gold flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
             >
               <Download className="h-3.5 w-3.5" />
               Xuất file backup JSON
             </button>
             <button
               onClick={() => fileRef.current?.click()}
-              className="flex items-center gap-1.5 rounded-xl border border-[#242B3A] bg-[#0E1118] px-3.5 py-2 text-xs font-bold text-[#CBD5E1] hover:border-[#D4A843]/50"
+              className="kof-btn-surface flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-[#E2E8F0]"
             >
               <Upload className="h-3.5 w-3.5" />
               Khôi phục từ JSON
@@ -255,6 +258,9 @@ export function AccountPage() {
           </div>
         </div>
       </div>
+
+      {/* Multi-Provider AI Assistant Config */}
+      <AiConfigCard />
 
       {/* Tracked Fighters Quick Editor */}
       <div className="kof-card rounded-2xl p-4 space-y-3">

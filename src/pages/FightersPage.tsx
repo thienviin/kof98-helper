@@ -14,7 +14,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { normalizeStr } from '../utils/teamAnalysis';
-import { RARITY_META, ROLE_META, type FighterRole, type Rarity } from '../types';
+import { ROLE_META, type FighterRole, type Rarity } from '../types';
 
 export function FightersPage() {
   const { fighters, userRoster, upsertFighterState, compareIds, toggleCompare } = useAppStore();
@@ -30,7 +30,6 @@ export function FightersPage() {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'rarity'>('newest');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Derive available facet options from dataset
   const facets = useMemo(() => {
     const seasons = new Set<string>();
     const years = new Set<string>();
@@ -42,8 +41,7 @@ export function FightersPage() {
       f.skillTags.forEach((t) => tags.add(t));
       f.characterTags.forEach((t) => tags.add(t));
       if (f.soulType) {
-        const baseSoul = f.soulType.split(/\s+/)[0];
-        if (baseSoul) souls.add(f.soulType);
+        souls.add(f.soulType);
       }
     }
     return {
@@ -112,14 +110,49 @@ export function FightersPage() {
     });
 
     const rRank = { LR: 0, UR: 1, SR: 2 };
+    const getPowerTuple = (f: (typeof fighters)[number], st?: (typeof userRoster)[string]) => {
+      const owned = Boolean(st?.owned);
+      const stars = owned ? st?.stars || 0 : 0;
+      const gates = owned ? st?.gates || 0 : 0;
+      const rank = owned ? st?.rankIndex || 0 : 0;
+      const weapon = owned && st?.weaponMax ? 1 : 0;
+      const backSoul = owned ? st?.backSoulLevel || 0 : 0;
+      const rarityPower = f.rarity === 'LR' ? 3 : f.rarity === 'UR' ? 2 : 1;
+      // Composite score weighted: Bát môn & Sao & Đẳng > Vũ khí MAX & Hồn lực sau > Tư chất
+      const score =
+        stars * 10000 +
+        gates * 1200 +
+        rank * 400 +
+        weapon * 350 +
+        backSoul * 150 +
+        rarityPower * 10;
+      return score;
+    };
+
     list.sort((a, b) => {
+      const stA = userRoster[a.id];
+      const stB = userRoster[b.id];
+      const favA = Boolean(stA?.favorite);
+      const favB = Boolean(stB?.favorite);
+
+      // 1. Pinned favorites ALWAYS appear first
+      if (favA !== favB) return favA ? -1 : 1;
+
+      // 2. Among favorites: stronger first -> ticked earlier first
+      if (favA && favB) {
+        const diffPower = getPowerTuple(b, stB) - getPowerTuple(a, stA);
+        if (diffPower !== 0) return diffPower;
+        const timeA = stA?.favoritedAt || stA?.updatedAt || '9999';
+        const timeB = stB?.favoritedAt || stB?.updatedAt || '9999';
+        if (timeA !== timeB) return timeA.localeCompare(timeB);
+      }
+
       if (sortBy === 'name') return a.nameVi.localeCompare(b.nameVi, 'vi');
       if (sortBy === 'oldest') return (a.releaseDate || '9999').localeCompare(b.releaseDate || '9999');
       if (sortBy === 'rarity') {
         if (rRank[a.rarity] !== rRank[b.rarity]) return rRank[a.rarity] - rRank[b.rarity];
         return (b.releaseDate || '').localeCompare(a.releaseDate || '');
       }
-      // newest
       if (rRank[a.rarity] !== rRank[b.rarity]) return rRank[a.rarity] - rRank[b.rarity];
       if ((b.releaseDate || '') !== (a.releaseDate || '')) {
         return (b.releaseDate || '').localeCompare(a.releaseDate || '');
@@ -139,30 +172,32 @@ export function FightersPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-[#F7D57E]">
-            <Sparkles className="h-6 w-6 text-[#E04038]" />
+          <h1 className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-[#FFE39A] sm:text-[28px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E04038]/40 bg-gradient-to-br from-[#E04038]/25 to-[#D4A843]/15 shadow-[inset_0_1px_0_rgba(255,200,180,0.2)]">
+              <Sparkles className="h-5 w-5 text-[#FF7B74]" />
+            </span>
             Danh sách Võ sĩ
           </h1>
-          <p className="mt-1 text-xs text-[#98A2B3]">
-            Hiển thị <span className="font-bold text-[#F2F4F8]">{filtered.length}</span> /{' '}
+          <p className="tabular-nums mt-1.5 text-xs text-[#98A2B3]">
+            Hiển thị <span className="font-bold text-[#F4F0E8]">{filtered.length}</span> /{' '}
             {fighters.length} võ sĩ · Đã sở hữu{' '}
-            <span className="font-bold text-[#D4A843]">{ownedCount}</span>
+            <span className="font-bold text-[#F7D57E]">{ownedCount}</span>
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowFilters((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
               showFilters || activeFilterCount > 0
-                ? 'border-[#D4A843]/60 bg-[#D4A843]/15 text-[#F7D57E]'
-                : 'border-[#242B3A] bg-[#141821] text-[#CBD5E1] hover:border-[#3A455C]'
+                ? 'kof-chip kof-chip-active-gold'
+                : 'kof-btn-surface text-[#CBD5E1]'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Bộ lọc
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-[#D4A843] px-1.5 py-0.5 text-[10px] font-black text-[#0B0D12]">
+              <span className="tabular-nums rounded-full bg-gradient-to-r from-[#F7D57E] to-[#D4A843] px-1.5 py-0.5 text-[10px] font-black text-[#0B0D12]">
                 {activeFilterCount}
               </span>
             )}
@@ -171,17 +206,17 @@ export function FightersPage() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="rounded-xl border border-[#242B3A] bg-[#141821] px-3 py-2 text-xs font-semibold text-[#CBD5E1] focus:border-[#D4A843] focus:outline-none"
+            className="kof-btn-surface rounded-xl px-3.5 py-2 text-xs font-bold text-[#E2E8F0] focus:border-[#D4A843]/60 focus:outline-none"
           >
-            <option value="newest">Mới nhất (LR→SR)</option>
-            <option value="oldest">Cũ nhất</option>
-            <option value="name">Tên A → Z</option>
-            <option value="rarity">Tư chất</option>
+            <option value="newest" className="bg-[#11141C]">Mới nhất (TC 15→SR)</option>
+            <option value="oldest" className="bg-[#11141C]">Cũ nhất</option>
+            <option value="name" className="bg-[#11141C]">Tên A → Z</option>
+            <option value="rarity" className="bg-[#11141C]">Tư chất</option>
           </select>
         </div>
       </div>
 
-      {/* Search + Quick Chips */}
+      {/* Search + Tactile Filter Chips */}
       <div className="space-y-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D8798]" />
@@ -190,47 +225,58 @@ export function FightersPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm theo tên Việt/Trung, nhãn, hồn lực, hiệu ứng kĩ năng (vd: hóa đá, phá giáp, hồi nộ)..."
-            className="w-full rounded-xl border border-[#242B3A] bg-[#141821] py-2.5 pl-10 pr-9 text-sm text-[#F2F4F8] placeholder-[#647084] transition focus:border-[#D4A843]/70 focus:outline-none"
+            className="kof-input w-full rounded-xl py-2.5 pl-10 pr-9 text-sm text-[#F4F0E8] placeholder-[#647084]"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7D8798] hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#7D8798] transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* Quick Rarity & Role Chips */}
+        {/* Rarity & Role Chip Row */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['ALL', 'LR', 'UR', 'SR'] as const).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRarity(r)}
-              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
-                rarity === r
-                  ? r === 'ALL'
-                    ? 'border-[#D4A843] bg-[#D4A843]/20 text-[#F7D57E]'
-                    : `border-transparent ${RARITY_META[r].badge}`
-                  : 'border-[#242B3A] bg-[#141821] text-[#98A2B3] hover:text-white'
-              }`}
-            >
-              {r === 'ALL' ? 'Tất cả' : r}
-            </button>
-          ))}
-          <span className="mx-1 h-4 w-px bg-[#242B3A]" />
+          {(['ALL', 'LR', 'UR', 'SR'] as const).map((r) => {
+            const active = rarity === r;
+            const activeCls =
+              r === 'ALL'
+                ? 'kof-chip-active-gold'
+                : r === 'LR'
+                  ? 'kof-chip-active-lr'
+                  : r === 'UR'
+                    ? 'kof-chip-active-ur'
+                    : 'kof-chip-active-sr';
+            return (
+              <button
+                key={r}
+                onClick={() => setRarity(r)}
+                className={`kof-chip rounded-full px-3 py-1 text-xs font-bold ${
+                  active ? activeCls : 'text-[#98A2B3]'
+                }`}
+              >
+                {r === 'ALL' ? 'Tất cả' : r === 'LR' ? 'Tư chất 15' : r}
+              </button>
+            );
+          })}
+          <span className="mx-1 h-4 w-px bg-white/10" />
           {(['da', 've', 'ki'] as const).map((rl) => {
             const meta = ROLE_META[rl];
             const active = role === rl;
+            const activeCls =
+              rl === 'da'
+                ? 'kof-chip-active-da'
+                : rl === 've'
+                  ? 'kof-chip-active-ve'
+                  : 'kof-chip-active-ki';
             return (
               <button
                 key={rl}
                 onClick={() => setRole(active ? 'ALL' : rl)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
-                  active
-                    ? `${meta.bg} ${meta.color} ${meta.border}`
-                    : 'border-[#242B3A] bg-[#141821] text-[#98A2B3] hover:text-white'
+                className={`kof-chip rounded-full px-3 py-1 text-xs font-bold ${
+                  active ? activeCls : 'text-[#98A2B3]'
                 }`}
               >
                 {meta.label}
@@ -240,7 +286,7 @@ export function FightersPage() {
           {activeFilterCount > 0 && (
             <button
               onClick={resetFilters}
-              className="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#E04038] hover:bg-[#E04038]/10"
+              className="kof-chip ml-auto flex items-center gap-1 rounded-full border-[#E04038]/35 bg-[#E04038]/10 px-2.5 py-1 text-[11px] font-bold text-[#FF8B85] hover:border-[#E04038]/60 hover:bg-[#E04038]/20"
             >
               <RotateCcw className="h-3 w-3" />
               Đặt lại
@@ -311,20 +357,31 @@ export function FightersPage() {
           <p className="mt-3 text-sm font-semibold text-[#CBD5E1]">Không tìm thấy võ sĩ phù hợp</p>
           <button
             onClick={resetFilters}
-            className="mt-3 rounded-xl border border-[#D4A843]/50 bg-[#D4A843]/15 px-4 py-2 text-xs font-bold text-[#F7D57E]"
+            className="kof-btn-primary mt-3 rounded-xl px-4 py-2 text-xs"
           >
             Xóa bộ lọc
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((f) => {
             const st = userRoster[f.id];
             const inCompare = compareIds.includes(f.id);
             const roleMeta = ROLE_META[f.role];
+            const tierCardCls =
+              f.rarity === 'LR'
+                ? 'kof-fighter-lr'
+                : f.rarity === 'UR'
+                  ? 'kof-fighter-ur'
+                  : 'kof-fighter-sr';
 
             return (
-              <div key={f.id} className="kof-card kof-card-hover group relative flex flex-col rounded-2xl p-3.5">
+              <div
+                key={f.id}
+                className={`kof-card kof-card-hover ${tierCardCls} group relative flex flex-col rounded-2xl p-3.5 ${
+                  st?.favorite ? 'ring-1 ring-[#E04038]/45' : ''
+                }`}
+              >
                 <Link to={`/fighter/${encodeURIComponent(f.id)}`} className="flex gap-3">
                   <FighterAvatar
                     name={f.nameVi}
@@ -334,18 +391,18 @@ export function FightersPage() {
                     size="lg"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-1">
-                      <h2 className="truncate text-sm font-black text-[#F2F4F8] group-hover:text-[#F7D57E]">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <h2 className="truncate text-sm font-black tracking-tight text-[#F4F0E8] transition group-hover:text-[#FFE39A]">
                         {f.nameVi}
                       </h2>
                       {f.season && (
-                        <span className="shrink-0 rounded border border-[#D4A843]/40 bg-[#D4A843]/15 px-1.5 py-0.5 text-[9px] font-black text-[#F7D57E]">
+                        <span className="shrink-0 rounded-md border border-[#D4A843]/45 bg-[#D4A843]/15 px-1.5 py-0.5 text-[9px] font-black tracking-wide text-[#FFE39A] shadow-[inset_0_1px_0_rgba(255,235,180,0.2)]">
                           {f.season}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#98A2B3]">
-                      <span className={`font-semibold ${roleMeta.color}`}>{roleMeta.label}</span>
+                    <div className="tabular-nums mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#98A2B3]">
+                      <span className={`font-bold ${roleMeta.color}`}>{roleMeta.label}</span>
                       {f.releaseDate && <span>· {f.releaseDate}</span>}
                     </div>
                     {f.source && (
@@ -353,57 +410,55 @@ export function FightersPage() {
                     )}
                     {f.soulType && (
                       <div className="mt-1.5 truncate text-[10px] font-medium text-[#B8C1D1]">
-                        Hồn lực: <span className="text-[#F7D57E]">{f.soulType}</span>
+                        Hồn lực: <span className="font-semibold text-[#F7D57E]">{f.soulType}</span>
                       </div>
                     )}
                   </div>
                 </Link>
 
-                {/* Tags preview */}
+                {/* Skill Tags */}
                 {(f.skillTags.length > 0 || f.characterTags.length > 0) && (
                   <div className="mt-2.5 flex flex-wrap gap-1">
                     {f.skillTags.slice(0, 3).map((t) => (
                       <button
                         key={t}
                         onClick={() => setTag(tag === t ? 'ALL' : t)}
-                        className={`rounded-md border px-1.5 py-0.5 text-[10px] transition ${
-                          tag === t
-                            ? 'border-[#D4A843] bg-[#D4A843]/20 text-[#F7D57E]'
-                            : 'border-[#242B3A] bg-[#0F131B] text-[#98A2B3] hover:border-[#3A455C]'
+                        className={`kof-chip rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                          tag === t ? 'kof-chip-active-gold' : 'text-[#98A2B3]'
                         }`}
                       >
                         {t}
                       </button>
                     ))}
                     {f.skillTags.length > 3 && (
-                      <span className="px-1 py-0.5 text-[10px] text-[#647084]">
+                      <span className="tabular-nums px-1 py-0.5 text-[10px] font-medium text-[#647084]">
                         +{f.skillTags.length - 3}
                       </span>
                     )}
                   </div>
                 )}
 
-                {/* Bottom Action Strip */}
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#202634] pt-2.5 mt-3">
+                {/* Card Action Dock */}
+                <div className="kof-card-dock mt-auto flex items-center justify-between gap-2 rounded-xl p-1.5 mt-3">
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => upsertFighterState(f.id, { owned: !st?.owned })}
-                      className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                      className={`kof-chip tabular-nums flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold ${
                         st?.owned
-                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                          : 'border-[#242B3A] bg-[#0F131B] text-[#7D8798] hover:text-white'
+                          ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 shadow-[inset_0_1px_0_rgba(167,243,208,0.28),0_0_14px_-6px_rgba(16,185,129,0.75)]'
+                          : 'text-[#98A2B3]'
                       }`}
                     >
                       <Check className="h-3 w-3" />
                       {st?.owned ? `${st.stars}★` : 'Sở hữu'}
                     </button>
                     {st?.owned && st.weaponMax && (
-                      <span className="rounded border border-[#D4A843]/40 bg-[#D4A843]/15 px-1.5 py-0.5 text-[9px] font-black text-[#F7D57E]">
+                      <span className="rounded-md border border-[#D4A843]/45 bg-[#D4A843]/15 px-1.5 py-0.5 text-[9px] font-black text-[#FFE39A]">
                         MAX
                       </span>
                     )}
                     {st?.owned && st.gates > 0 && (
-                      <span className="rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-1.5 py-0.5 text-[9px] font-bold text-[#7DD3FC]">
+                      <span className="tabular-nums rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#7DD3FC]">
                         Môn {st.gates}
                       </span>
                     )}
@@ -413,10 +468,10 @@ export function FightersPage() {
                     <button
                       onClick={() => upsertFighterState(f.id, { favorite: !st?.favorite })}
                       title="Yêu thích"
-                      className={`rounded-lg border p-1.5 transition ${
+                      className={`kof-chip rounded-lg p-1.5 ${
                         st?.favorite
-                          ? 'border-[#E04038]/50 bg-[#E04038]/15 text-[#FF6B63]'
-                          : 'border-[#242B3A] bg-[#0F131B] text-[#7D8798] hover:text-white'
+                          ? 'border-[#E04038]/55 bg-[#E04038]/20 text-[#FF7B74] shadow-[0_0_12px_-4px_rgba(224,64,56,0.75)]'
+                          : 'text-[#7D8798]'
                       }`}
                     >
                       <Heart className={`h-3.5 w-3.5 ${st?.favorite ? 'fill-current' : ''}`} />
@@ -424,10 +479,8 @@ export function FightersPage() {
                     <button
                       onClick={() => toggleCompare(f.id)}
                       title="So sánh"
-                      className={`rounded-lg border p-1.5 transition ${
-                        inCompare
-                          ? 'border-[#D4A843] bg-[#D4A843]/20 text-[#F7D57E]'
-                          : 'border-[#242B3A] bg-[#0F131B] text-[#7D8798] hover:text-white'
+                      className={`kof-chip rounded-lg p-1.5 ${
+                        inCompare ? 'kof-chip-active-gold' : 'text-[#7D8798]'
                       }`}
                     >
                       <GitCompare className="h-3.5 w-3.5" />
@@ -460,10 +513,10 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-xl border border-[#242B3A] bg-[#0E1118] px-3 py-2 text-xs font-medium text-[#F2F4F8] focus:border-[#D4A843] focus:outline-none"
+        className="kof-input rounded-xl px-3 py-2 text-xs font-medium text-[#F4F0E8]"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} className="bg-[#11141C]">
             {o.label}
           </option>
         ))}

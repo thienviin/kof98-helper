@@ -43,20 +43,20 @@ export function FighterAvatar({
     .map((w) => w[0]?.toUpperCase() || '')
     .join('');
 
-  const ringColor =
+  const ringClass =
     rarity === 'LR'
-      ? 'border-[#D4A843]/70'
+      ? 'border-[#F3CD6E]/75 shadow-[0_0_0_1px_rgba(212,168,67,0.22),0_6px_18px_-8px_rgba(212,168,67,0.65)]'
       : rarity === 'UR'
-        ? 'border-[#A855F7]/70'
+        ? 'border-[#C084FC]/75 shadow-[0_0_0_1px_rgba(168,85,247,0.22),0_6px_18px_-8px_rgba(168,85,247,0.6)]'
         : rarity === 'SR'
-          ? 'border-[#38BDF8]/60'
-          : 'border-[#242B3A]';
+          ? 'border-[#7DD3FC]/70 shadow-[0_0_0_1px_rgba(56,189,248,0.2),0_6px_16px_-8px_rgba(56,189,248,0.55)]'
+          : 'border-white/10 shadow-[0_4px_12px_-6px_rgba(0,0,0,0.75)]';
 
   const roleMeta = ROLE_META[role];
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border bg-[#1C2230] ${ringColor} ${SIZE_CLS[size]} ${className}`}
+      className={`relative shrink-0 overflow-hidden border bg-[#161B26] ${ringClass} ${SIZE_CLS[size]} ${className}`}
     >
       {imageUrl && !failed ? (
         <img
@@ -65,7 +65,7 @@ export function FighterAvatar({
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover object-top"
+          className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#232A3B] to-[#0E1118] font-black tracking-tight text-[#D4A843]">
@@ -74,16 +74,16 @@ export function FighterAvatar({
       )}
       {role !== 'unknown' && (
         <span
-          className={`absolute bottom-0.5 right-0.5 rounded px-1 py-0.5 text-[9px] font-black leading-none backdrop-blur-sm border ${roleMeta.bg} ${roleMeta.color} ${roleMeta.border}`}
+          className={`absolute bottom-0.5 right-0.5 rounded-md border px-1 py-0.5 text-[9px] font-black leading-none backdrop-blur-md shadow ${roleMeta.bg} ${roleMeta.color} ${roleMeta.border}`}
         >
           {roleMeta.short}
         </span>
       )}
       {rarity && size !== 'sm' && (
         <span
-          className={`absolute left-0.5 top-0.5 rounded px-1 py-0.5 text-[9px] leading-none shadow ${RARITY_META[rarity].badge}`}
+          className={`tabular-nums absolute left-0.5 top-0.5 rounded-md px-1 py-0.5 text-[9px] leading-none shadow-md ${RARITY_META[rarity].badge}`}
         >
-          {rarity}
+          {rarity === 'LR' ? '15' : rarity}
         </span>
       )}
     </div>

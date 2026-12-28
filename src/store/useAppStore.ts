@@ -204,6 +204,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       fighterId,
       updatedAt: new Date().toISOString(),
     };
+    if (patch.favorite === true && !prev.favorite) {
+      next.favoritedAt = new Date().toISOString();
+    } else if (patch.favorite === false) {
+      next.favoritedAt = undefined;
+    }
     if (patch.status === 'owned' || patch.status === 'building') {
       next.owned = true;
     } else if (patch.status === 'none' || patch.status === 'target') {
