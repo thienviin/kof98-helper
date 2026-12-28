@@ -1,0 +1,26 @@
+{
+  "version": "2026-12-28T05:02:53.203Z",
+  "source": "https://www.98qvtw.com",
+  "excluded": [
+    "thông-báo-nph",
+    "thông-tin-cập-nhật",
+    "mẹo-vặt"
+  ],
+  "counts": {
+    "fighters": 209,
+    "lr": 147,
+    "ur": 26,
+    "sr": 36,
+    "strikers": 99,
+    "features": 35,
+    "knowledge": 5,
+    "hasSeason": true
+  },
+  "hashes": {
+    "fighters": "3fc8caa28b9fbce3",
+    "strikers": "31e8938e3fdc929d",
+    "features": "ffe7c549e15e5c94",
+    "knowledge": "6a2f2468b6727069",
+    "season": "6a2039624811d326"
+  }
+}

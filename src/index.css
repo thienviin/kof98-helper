@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-kof-bg: #0b0d12;
+  --color-kof-surface: #141821;
+  --color-kof-elevated: #1c2230;
+  --color-kof-border: #242b3a;
+  --color-kof-gold: #d4a843;
+  --color-kof-gold-bright: #f7d57e;
+  --color-kof-red: #e04038;
+  --color-kof-text: #f2f4f8;
+  --color-kof-muted: #98a2b3;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: #0b0d12;
+  color: #f2f4f8;
+  min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle arcade grid glow on top background */
+.kof-hero-bg {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(212, 168, 67, 0.14), transparent 42%),
+    radial-gradient(circle at 90% 10%, rgba(224, 64, 56, 0.12), transparent 40%),
+    #0b0d12;
+}
+
+.kof-card {
+  background: linear-gradient(180deg, #161b26 0%, #12161f 100%);
+  border: 1px solid #242b3a;
+}
+
+.kof-card-hover {
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.kof-card-hover:hover {
+  border-color: rgba(212, 168, 67, 0.55);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 168, 67, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Thin dark scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0d12;
+}
+::-webkit-scrollbar-thumb {
+  background: #2b3345;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4a843;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
