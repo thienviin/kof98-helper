@@ -4,6 +4,8 @@ on:
   schedule:
     # Auto check daily at 03:00 UTC (10:00 Vietnam time)
     - cron: '0 3 * * *'
+    # Events-only refresh 3 more times a day (every ~6h with the daily run)
+    - cron: '0 9,15,21 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -34,8 +36,16 @@ jobs:
         run: npm ci
 
       - name: Sync latest fighters & features from 98qvtw.com
+        if: github.event.schedule != '0 9,15,21 * * *'
         continue-on-error: true
         run: npm run sync
+
+      - name: Sync official events from 98kof-us.game-bean.com
+        continue-on-error: true
+        env:
+          # Tùy chọn: nếu có secret thì dịch bằng Gemini, không thì dùng Google Translate miễn phí
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run sync:events
 
       - name: Commit updated data if changed
         run: |
@@ -50,6 +60,15 @@ jobs:
           fi
 
       - name: Build PWA
+        env:
+          # Cấu hình Firebase Web App công khai (Settings -> Secrets and variables -> Actions -> Variables)
+          # Bảo mật dữ liệu thực tế nằm ở Firestore Security Rules (chỉ get theo SHA-256 docId, chặn list).
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
         run: npm run build
 
       - name: Upload Pages artifact

@@ -10,6 +10,8 @@ import {
   NotebookPen,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { OrochiPowerShowcase } from '../components/OrochiPowerShowcase';
+import { OROCHI_FEATURE_ID } from '../data/orochiPower';
 import type { FeatureCategory } from '../types';
 
 const FEATURE_CAT_LABEL: Record<FeatureCategory, string> = {
@@ -128,6 +130,9 @@ export function FeatureDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Interactive Orochi Power Talent & In-Game Screenshots Showcase */}
+      {feature.id === OROCHI_FEATURE_ID && <OrochiPowerShowcase />}
 
       {/* Table of Contents (if >= 2 headings) */}
       {tocItems.length >= 2 && (

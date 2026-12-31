@@ -13,10 +13,13 @@ import {
   Shield,
   Sparkles,
   Flame,
+  Layers,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { TeamOrochiPanel } from '../components/TeamOrochiPanel';
+import { OROCHI_BY_SLOT, OROCHI_FEATURE_ROUTE } from '../data/orochiPower';
 import { analyzeTeam, normalizeStr } from '../utils/teamAnalysis';
 import { ROLE_META, APTITUDE_SHORT, type FighterRole, type Rarity, type SavedTeam } from '../types';
 
@@ -38,6 +41,7 @@ export function TeamBuilderPage() {
   const [draft, setDraft] = useState<SavedTeam>(() =>
     savedTeams[0] ? structuredClone(savedTeams[0]) : createEmptyTeam('Đội hình chính')
   );
+  const [orochiSlot, setOrochiSlot] = useState<number | 'team'>(0);
   const [picker, setPicker] = useState<{ kind: 'main' | 'striker'; index: number } | null>(null);
   const [pickSearch, setPickSearch] = useState('');
   const [pickRarity, setPickRarity] = useState<'ALL' | Rarity>('ALL');
@@ -195,6 +199,14 @@ export function TeamBuilderPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={OROCHI_FEATURE_ROUTE}
+            className="kof-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#FFE39A]"
+            title="Mở trang tính năng Sức mạnh Orochi"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#D4A843]" />
+            Orochi Power
+          </Link>
           <button
             onClick={() => setDraft(createEmptyTeam(`Đội hình ${savedTeams.length + 1}`))}
             className="kof-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#E2E8F0]"
@@ -297,7 +309,11 @@ export function TeamBuilderPage() {
                 {[0, 1, 2].map((idx) => (
                   <FormationSlot
                     key={idx}
+                    slotNumber={idx + 1}
                     label={`Trước ${idx + 1}`}
+                    orochiBadge={OROCHI_BY_SLOT[idx]}
+                    orochiActive={orochiSlot === idx}
+                    onInspectOrochi={() => setOrochiSlot(idx)}
                     fighter={draft.slots[idx] ? fighterById.get(draft.slots[idx]!) : undefined}
                     onClick={() => openPicker('main', idx)}
                     onClear={() => {
@@ -320,7 +336,11 @@ export function TeamBuilderPage() {
                 {[3, 4, 5].map((idx) => (
                   <FormationSlot
                     key={idx}
+                    slotNumber={idx + 1}
                     label={`Sau ${idx - 2}`}
+                    orochiBadge={OROCHI_BY_SLOT[idx]}
+                    orochiActive={orochiSlot === idx}
+                    onInspectOrochi={() => setOrochiSlot(idx)}
                     fighter={draft.slots[idx] ? fighterById.get(draft.slots[idx]!) : undefined}
                     onClick={() => openPicker('main', idx)}
                     onClear={() => {
@@ -402,6 +422,14 @@ export function TeamBuilderPage() {
               </div>
             )}
           </div>
+
+          {/* Orochi Power Integrated Buff Panel */}
+          <TeamOrochiPanel
+            slots={draft.slots}
+            fighterById={fighterById}
+            selectedSlot={orochiSlot}
+            onSelectSlot={setOrochiSlot}
+          />
 
           {/* Striker trigger conditions */}
           {analysis.strikers.length > 0 && (
@@ -747,18 +775,43 @@ export function TeamBuilderPage() {
 }
 
 function FormationSlot({
+  slotNumber,
   label,
+  orochiBadge,
+  orochiActive,
+  onInspectOrochi,
   fighter,
   onClick,
   onClear,
 }: {
+  slotNumber: number;
   label: string;
+  orochiBadge: { nameVi: string; accentText: string; accentBg: string; accentBorder: string };
+  orochiActive: boolean;
+  onInspectOrochi: () => void;
   fighter?: { id: string; nameVi: string; imageUrl: string; rarity: Rarity; role: FighterRole };
   onClick: () => void;
   onClear: () => void;
 }) {
   return (
-    <div className="relative flex flex-col items-center rounded-xl border border-dashed border-[#2F384B] bg-[#0E1118] p-2.5 text-center transition hover:border-[#D4A843]/60">
+    <div
+      className={`relative flex flex-col items-center rounded-xl border bg-[#0E1118] p-2.5 pt-7 text-center transition hover:border-[#D4A843]/60 ${
+        orochiActive
+          ? `${orochiBadge.accentBorder} border-solid shadow-[0_0_18px_-10px_rgba(212,168,67,0.65)]`
+          : 'border-dashed border-[#2F384B]'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspectOrochi();
+        }}
+        title={`Xem buff Sức mạnh Orochi (${orochiBadge.nameVi}) cho Ô ${slotNumber}`}
+        className={`tabular-nums absolute left-1.5 top-1.5 rounded-md border px-1.5 py-0.5 text-[9px] font-black transition hover:brightness-125 ${orochiBadge.accentBorder} ${orochiBadge.accentBg} ${orochiBadge.accentText}`}
+      >
+        Ô {slotNumber} · {orochiBadge.nameVi}
+      </button>
       {fighter && (
         <button
           onClick={onClear}

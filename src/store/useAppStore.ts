@@ -8,6 +8,12 @@ import {
   saveFeatureNote,
 } from '../db/database';
 import { checkAndSyncData } from '../services/syncService';
+import {
+  notifyLocalDataChanged,
+  registerRemoteApplyHandler,
+  startRealtimeSyncIfLinked,
+  type CloudSyncPayload,
+} from '../services/cloudSyncService';
 import type {
   AppBackup,
   Article,
@@ -174,6 +180,31 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (result.status === 'updated' && local.fighters.length > 0) {
       get().showToast(result.message, 'success');
     }
+
+    // 3. Register real-time Cloud Sync handler & auto-connect if Sync Key exists
+    registerRemoteApplyHandler(async (payload: CloudSyncPayload) => {
+      await db.transaction('rw', db.userRoster, db.savedTeams, db.kv, async () => {
+        if (Array.isArray(payload.userRoster)) {
+          await db.userRoster.clear();
+          await db.userRoster.bulkPut(payload.userRoster);
+        }
+        if (Array.isArray(payload.savedTeams)) {
+          await db.savedTeams.clear();
+          await db.savedTeams.bulkPut(payload.savedTeams);
+        }
+        if (payload.featureNotes && typeof payload.featureNotes === 'object') {
+          await db.kv.put({ key: 'featureNotes', value: payload.featureNotes });
+        }
+      });
+      const refreshed = await readAllFromDb();
+      set({
+        userRoster: refreshed.userRoster,
+        savedTeams: refreshed.savedTeams,
+        featureNotes: refreshed.featureNotes,
+      });
+      get().showToast('Đã đồng bộ dữ liệu mới từ thiết bị khác!', 'info');
+    });
+    void startRealtimeSyncIfLinked();
   },
 
   refreshFromNetwork: async (force = false) => {
@@ -220,6 +251,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     await db.userRoster.put(next);
     set((s) => ({ userRoster: { ...s.userRoster, [fighterId]: next } }));
+    notifyLocalDataChanged();
   },
 
   saveTeam: async (team) => {
@@ -228,6 +260,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const teams = await db.savedTeams.orderBy('updatedAt').reverse().toArray();
     set({ savedTeams: teams });
     get().showToast(`Đã lưu đội hình "${updated.name}"`, 'success');
+    notifyLocalDataChanged();
   },
 
   deleteTeam: async (teamId) => {
@@ -235,12 +268,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const teams = await db.savedTeams.orderBy('updatedAt').reverse().toArray();
     set({ savedTeams: teams });
     get().showToast('Đã xóa đội hình.', 'info');
+    notifyLocalDataChanged();
   },
 
   setFeatureNote: async (featureId, note) => {
     await saveFeatureNote(featureId, note);
     const notes = await getFeatureNotes();
     set({ featureNotes: notes });
+    notifyLocalDataChanged();
   },
 
   toggleCompare: (fighterId) => {
@@ -291,5 +326,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     const refreshed = await readAllFromDb();
     set({ ...refreshed });
     get().showToast('Khôi phục dữ liệu cá nhân thành công!', 'success');
+    notifyLocalDataChanged();
   },
 }));

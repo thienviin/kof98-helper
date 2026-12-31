@@ -9,6 +9,7 @@ import { ComparePage } from './pages/ComparePage';
 import { KnowledgePage } from './pages/KnowledgePage';
 import { FeatureDetailPage } from './pages/FeatureDetailPage';
 import { AccountPage } from './pages/AccountPage';
+import { EventsPage } from './pages/EventsPage';
 
 export default function App() {
   const { ready, init } = useAppStore();
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/knowledge" element={<KnowledgePage />} />
           <Route path="/feature/:id" element={<FeatureDetailPage />} />
+          <Route path="/events" element={<EventsPage />} />
           <Route path="/account" element={<AccountPage />} />
         </Route>
       </Routes>

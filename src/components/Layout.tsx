@@ -4,6 +4,7 @@ import {
   Users,
   GitCompare,
   BookOpen,
+  CalendarDays,
   UserCheck,
   RefreshCw,
   WifiOff,
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/team', label: 'Đội hình', icon: Users },
   { to: '/compare', label: 'So sánh', icon: GitCompare },
   { to: '/knowledge', label: 'Kiến thức', icon: BookOpen },
+  { to: '/events', label: 'Sự kiện', icon: CalendarDays },
   { to: '/account', label: 'Tài khoản', icon: UserCheck },
 ];
 
@@ -164,7 +166,7 @@ export function Layout() {
 
       {/* Mobile Bottom Navigation */}
       <nav className="pb-safe fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.08] bg-[#0B0D14]/94 backdrop-blur-xl md:hidden">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

@@ -15,6 +15,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { FighterAvatar } from '../components/FighterAvatar';
 import { AiConfigCard } from '../components/AiConfigCard';
+import { CloudSyncCard } from '../components/CloudSyncCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { RARITY_META, ROLE_META, APTITUDE_SHORT, type AppBackup, type Rarity } from '../types';
 
@@ -201,6 +202,9 @@ export function AccountPage() {
           );
         })}
       </div>
+
+      {/* Real-time Multi-Device Sync via Sync Key */}
+      <CloudSyncCard />
 
       {/* Sync & Backup Panels */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
