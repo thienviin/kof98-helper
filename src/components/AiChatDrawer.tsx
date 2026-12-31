@@ -9,6 +9,11 @@ import {
   Loader2,
   AlertTriangle,
   Sparkles,
+  BookOpen,
+  ExternalLink,
+  Globe,
+  Youtube,
+  Search,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -21,10 +26,10 @@ import {
 } from '../services/aiService';
 
 const QUICK_PROMPTS = [
-  'Phân tích đội hình hiện tại của tôi',
+  'Wind·II (Vết gió · Nhanh) ở Ô 4 hồi nộ cho ai?',
+  'Phân tích đội hình hiện tại của tôi & buff Orochi Power',
   'Mở Lục Môn SMAX tướng Tư chất 15 cần bao nhiêu nguyên liệu?',
-  'Đề xuất viện trợ phù hợp với võ sĩ tôi đang có',
-  'Tóm tắt điểm mạnh của Mukai Tái lâm',
+  'Sự khác biệt bản Global ở Sức mạnh Orochi là gì?',
 ];
 
 function renderMarkdownLite(text: string) {
@@ -33,7 +38,7 @@ function renderMarkdownLite(text: string) {
     const trimmed = line.trim();
     const isBullet = /^[-*•]\s+/.test(trimmed);
     const content = isBullet ? trimmed.replace(/^[-*•]\s+/, '') : line;
-    const parts = content.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = content.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s)]+)/g);
     const rendered = parts.map((p, pi) => {
       if (p.startsWith('**') && p.endsWith('**')) {
         return (
@@ -47,6 +52,37 @@ function renderMarkdownLite(text: string) {
           <code key={pi} className="rounded bg-[#0B0D12] px-1 py-0.5 font-mono text-[11px] text-[#7DD3FC]">
             {p.slice(1, -1)}
           </code>
+        );
+      }
+      const mdLink = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(p);
+      if (mdLink) {
+        return (
+          <a
+            key={pi}
+            href={mdLink[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#7DD3FC] underline decoration-[#7DD3FC]/40 hover:text-[#FFE39A]"
+          >
+            {mdLink[1]}
+          </a>
+        );
+      }
+      if (/^https?:\/\//.test(p)) {
+        const cleanUrl = p.replace(/[.,;!?]+$/, '');
+        const trailing = p.slice(cleanUrl.length);
+        return (
+          <span key={pi}>
+            <a
+              href={cleanUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all font-medium text-[#7DD3FC] underline decoration-[#7DD3FC]/40 hover:text-[#FFE39A]"
+            >
+              {cleanUrl}
+            </a>
+            {trailing}
+          </span>
         );
       }
       return <span key={pi}>{p}</span>;
@@ -143,6 +179,9 @@ export function AiChatDrawer() {
           providerLabel: reply.providerLabel,
           model: reply.model,
           fallbackNotice: reply.fallbackNotice,
+          citations: reply.citations,
+          suggestedLinks: reply.suggestedLinks,
+          usedWebSearch: reply.usedWebSearch,
         },
       ]);
     } catch (err) {
@@ -280,14 +319,106 @@ export function AiChatDrawer() {
                 >
                   {m.role === 'assistant' ? renderMarkdownLite(m.content) : m.content}
                 </div>
+
+                {/* Verified RAG & Web Grounding Citations */}
+                {m.role === 'assistant' && m.citations && m.citations.length > 0 && (
+                  <div className="max-w-[92%] space-y-1 pt-0.5">
+                    <div className="px-1 text-[9px] font-bold uppercase tracking-wider text-[#7D8798]">
+                      Nguồn trích dẫn
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {m.citations.slice(0, 5).map((c, ci) => {
+                        const isExternal = Boolean(c.sourceUrl && /^https?:\/\//.test(c.sourceUrl));
+                        const isInternalRoute = Boolean(c.sourceUrl && c.sourceUrl.startsWith('#/'));
+                        const isLocalAsset = Boolean(c.sourceUrl && c.sourceUrl.startsWith('./'));
+                        const Icon = c.kind === 'web' ? Globe : BookOpen;
+                        const inner = (
+                          <>
+                            <Icon className="h-3 w-3 shrink-0 text-[#D4A843]" />
+                            <span className="max-w-[200px] truncate">{c.source}</span>
+                            {(isExternal || isLocalAsset) && (
+                              <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-75" />
+                            )}
+                          </>
+                        );
+                        const cls =
+                          'inline-flex items-center gap-1 rounded-lg border border-[#D4A843]/30 bg-[#131722] px-2 py-0.5 text-[10px] font-semibold text-[#E2E8F0] transition hover:border-[#D4A843]/70 hover:text-[#FFE39A]';
+                        if (isExternal || isLocalAsset) {
+                          return (
+                            <a
+                              key={ci}
+                              href={c.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={c.title}
+                              className={cls}
+                            >
+                              {inner}
+                            </a>
+                          );
+                        }
+                        if (isInternalRoute) {
+                          return (
+                            <Link
+                              key={ci}
+                              to={c.sourceUrl!.slice(1)}
+                              onClick={() => setOpen(false)}
+                              title={c.title}
+                              className={cls}
+                            >
+                              {inner}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <span key={ci} title={c.title} className={cls}>
+                            {inner}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Direct Community Reference Links (YouTube tnus98 / Wiki) */}
+                {m.role === 'assistant' && m.suggestedLinks && m.suggestedLinks.length > 0 && (
+                  <div className="flex max-w-[92%] flex-wrap items-center gap-1 pt-0.5">
+                    <span className="inline-flex items-center gap-1 px-1 text-[9px] font-semibold text-[#7D8798]">
+                      <Search className="h-2.5 w-2.5" />
+                      Tra thêm:
+                    </span>
+                    {m.suggestedLinks.slice(0, 3).map((lnk, li) => (
+                      <a
+                        key={li}
+                        href={lnk.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0D1018] px-2 py-0.5 text-[10px] font-medium text-[#98A2B3] transition hover:border-sky-400/50 hover:text-[#7DD3FC]"
+                      >
+                        {lnk.type === 'youtube' ? (
+                          <Youtube className="h-3 w-3 shrink-0 text-red-400" />
+                        ) : (
+                          <Globe className="h-3 w-3 shrink-0 text-sky-400" />
+                        )}
+                        <span className="truncate">{lnk.sourceName}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 {m.role === 'assistant' && (m.providerLabel || m.model) && (
-                  <div className="px-1 text-[10px] text-[#7D8798]">
+                  <div className="flex items-center gap-1.5 px-1 text-[10px] text-[#7D8798]">
                     <span className="font-semibold text-[#F7D57E]">
                       {m.providerLabel?.replace(/^Google\s+/i, '')}
                     </span>
                     {m.model ? (
                       <span className="font-mono"> · {m.model}</span>
                     ) : null}
+                    {m.usedWebSearch && (
+                      <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">
+                        Web Search
+                      </span>
+                    )}
                   </div>
                 )}
               </div>

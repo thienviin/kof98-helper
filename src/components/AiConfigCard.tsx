@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   ArrowRight,
   Zap,
+  Globe,
 } from 'lucide-react';
 import {
   AI_PROVIDERS,
@@ -20,6 +21,7 @@ import {
 } from '../services/aiService';
 import { useAppStore } from '../store/useAppStore';
 import { ConfirmDialog } from './ConfirmDialog';
+import { AiKnowledgeManager } from './AiKnowledgeManager';
 
 const ORDER_PRESETS: { label: string; order: AiProviderId[] }[] = [
   { label: 'Gemini → Groq → OpenRouter', order: ['gemini', 'groq', 'openrouter'] },
@@ -212,6 +214,41 @@ export function AiConfigCard() {
           </div>
         )}
       </div>
+
+      {/* Web Search Grounding (Gemini) Toggle */}
+      <div className="rounded-xl border border-white/[0.08] bg-[#0B0E16]/80 p-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#F4F0E8]">
+              <Globe className="h-3.5 w-3.5 text-sky-400" />
+              Bật Google Search Grounding (khi dùng Gemini)
+            </div>
+            <p className="text-[11px] text-[#7D8798]">
+              Cho phép Gemini tra thêm nguồn cộng đồng uy tín (tnus98, 98qvtw, kofjav) khi dữ liệu nội bộ chưa có. Với OpenRouter/Groq không có web search trực tiếp, app tự đính kèm link tra nhanh YouTube/Wiki bên dưới câu trả lời.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.enableWebSearch}
+            onClick={() => persist({ ...config, enableWebSearch: !config.enableWebSearch })}
+            className={`relative h-6 w-11 shrink-0 rounded-full border transition ${
+              config.enableWebSearch
+                ? 'border-sky-400/70 bg-gradient-to-r from-[#2EA8D9] to-[#6366F1]'
+                : 'border-white/15 bg-[#1C2230]'
+            }`}
+          >
+            <span
+              className={`block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                config.enableWebSearch ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Verified RAG Knowledge Base & Trusted Sources Manager */}
+      <AiKnowledgeManager />
 
       {/* Detailed editor for selected provider */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

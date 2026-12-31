@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2027-01-01T02:30:00+07:00",
+  "description": "Danh sách nguồn tham khảo cộng đồng & chính thức uy tín cho Trợ lý AI KOF'98 Helper.",
+  "sources": [
+    {
+      "id": "tnus98-youtube",
+      "name": "tnus98 / Qv98 Vietnam (YouTube)",
+      "type": "youtube",
+      "domain": "youtube.com/@tnus98",
+      "url": "https://www.youtube.com/@tnus98",
+      "searchUrlTemplate": "https://www.youtube.com/@tnus98/search?query={q}",
+      "fallbackSearchUrlTemplate": "https://www.youtube.com/results?search_query=tnus98+kof98+{q}",
+      "description": "Kênh YouTube Qv98 Vietnam (@tnus98) chuyên phân tích võ sĩ, SMAX, test kỹ năng, đội hình, meta & sự kiện KOF'98 UM OL bản Global/US.",
+      "priority": 1
+    },
+    {
+      "id": "98qvtw-wiki",
+      "name": "98qvtw.com (Wiki Tiếng Việt)",
+      "type": "wiki",
+      "domain": "98qvtw.com",
+      "url": "https://www.98qvtw.com",
+      "searchUrlTemplate": "https://www.google.com/search?q=site:98qvtw.com+{q}",
+      "description": "Wiki tiếng Việt tra cứu võ sĩ, viện trợ, tính năng game và kiến thức nền (lưu ý đối chiếu sai lệch nhẹ với bản Global).",
+      "priority": 2
+    },
+    {
+      "id": "kofjav-wiki",
+      "name": "kofjav.com (Tài liệu & Nguyên liệu)",
+      "type": "wiki",
+      "domain": "kofjav.com",
+      "url": "https://kofjav.com",
+      "searchUrlTemplate": "https://www.google.com/search?q=site:kofjav.com+{q}",
+      "description": "Tài liệu kỹ năng, bảng nguyên liệu nâng cấp Sao / Bát Môn và tính năng KOF'98 UM OL.",
+      "priority": 3
+    },
+    {
+      "id": "game-bean-official",
+      "name": "Trang chủ NPH Global (98kof-us)",
+      "type": "official",
+      "domain": "98kof-us.game-bean.com",
+      "url": "https://98kof-us.game-bean.com/t2/178/3576.html",
+      "searchUrlTemplate": "https://www.google.com/search?q=site:98kof-us.game-bean.com+{q}",
+      "description": "Thông báo sự kiện và cập nhật chính thức từ nhà phát hành bản quốc tế (Global).",
+      "priority": 4
+    }
+  ]
+}

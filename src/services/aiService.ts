@@ -14,6 +14,16 @@ import type {
 import { ROLE_META, APTITUDE_LABEL } from '../types';
 import { normalizeStr } from '../utils/teamAnalysis';
 import { summarizeSkill } from '../utils/skillSummary';
+import {
+  buildCommunitySearchLinks,
+  getAllTrustedSources,
+  getAllVerifiedKnowledge,
+  retrieveOrochiPowerSnippets,
+  retrieveVerifiedKnowledge,
+  type SuggestedRefLink,
+  type TrustedSource,
+  type VerifiedKnowledgeItem,
+} from './aiKnowledgeService';
 
 export type AiProviderId =
   | 'gemini'
@@ -114,8 +124,16 @@ export const FALLBACK_CORE_PROVIDERS: AiProviderId[] = ['gemini', 'groq', 'openr
 export interface AiConfig {
   activeProvider: AiProviderId;
   autoFallbackOn429: boolean;
+  enableWebSearch: boolean;
   fallbackOrder: AiProviderId[];
   providers: Record<AiProviderId, ProviderUserSettings>;
+}
+
+export interface AiCitation {
+  title: string;
+  source: string;
+  sourceUrl?: string;
+  kind: 'knowledge' | 'orochi' | 'web';
 }
 
 export interface ChatMessage {
@@ -125,6 +143,9 @@ export interface ChatMessage {
   providerLabel?: string;
   model?: string;
   fallbackNotice?: string;
+  citations?: AiCitation[];
+  suggestedLinks?: SuggestedRefLink[];
+  usedWebSearch?: boolean;
 }
 
 export interface AiReplyResult {
@@ -133,6 +154,9 @@ export interface AiReplyResult {
   providerLabel: string;
   model: string;
   fallbackNotice?: string;
+  citations: AiCitation[];
+  suggestedLinks: SuggestedRefLink[];
+  usedWebSearch: boolean;
 }
 
 class AiHttpError extends Error {
@@ -158,6 +182,7 @@ export function getDefaultAiConfig(): AiConfig {
   return {
     activeProvider: 'gemini',
     autoFallbackOn429: true,
+    enableWebSearch: true,
     fallbackOrder: ['gemini', 'groq', 'openrouter'],
     providers,
   };
@@ -175,6 +200,9 @@ export function loadAiConfig(): AiConfig {
     }
     if (typeof parsed.autoFallbackOn429 === 'boolean') {
       merged.autoFallbackOn429 = parsed.autoFallbackOn429;
+    }
+    if (typeof parsed.enableWebSearch === 'boolean') {
+      merged.enableWebSearch = parsed.enableWebSearch;
     }
     if (Array.isArray(parsed.fallbackOrder) && parsed.fallbackOrder.length > 0) {
       const valid = parsed.fallbackOrder.filter((id): id is AiProviderId =>
@@ -289,18 +317,77 @@ function formatFighterCompact(f: Fighter): string {
     .join('\n');
 }
 
-export function buildSystemPrompt(question: string, data: RagDataSources): string {
+export interface BuiltRagContext {
+  systemPrompt: string;
+  matchedKnowledge: VerifiedKnowledgeItem[];
+  orochiCitations: AiCitation[];
+}
+
+export function buildRagContext(
+  question: string,
+  data: RagDataSources,
+  verifiedKnowledge: VerifiedKnowledgeItem[] = [],
+  trustedSources: TrustedSource[] = [],
+  webSearchEnabled = false
+): BuiltRagContext {
   const fullQ = normalizeStr(question);
   const tokens = extractTokens(question);
   const sections: string[] = [];
 
+  const sourceListStr =
+    trustedSources.length > 0
+      ? trustedSources.map((s) => `${s.name} (${s.url})`).join(', ')
+      : 'tnus98 (https://www.youtube.com/@tnus98), 98qvtw.com';
+
   sections.push(
-    `Bạn là Trợ lý AI tích hợp trong ứng dụng cá nhân "KOF'98 Helper" (game Quyền Vương 98 / KOF'98 UM OL).
-Quy tắc trả lời:
+    `Bạn là Trợ lý AI tích hợp trong ứng dụng cá nhân "KOF'98 Helper" (game Quyền Vương 98 / KOF'98 UM OL, ưu tiên bản Global / quốc tế).
+Quy tắc trả lời BẮT BUỘC:
 - Trả lời ngắn gọn, rõ ràng, dễ đọc bằng tiếng Việt.
 - Ưu tiên gọi phẩm chất theo đúng số tư chất: "Tư chất 15" (LR), "Tư chất 14" (UR), "Tư chất 13" (SR), "Tư chất 12" (R), "Tư chất 11" (N); gọi "Mảnh vạn năng" và "Mảnh <tên võ sĩ>".
-- Chỉ dựa vào dữ liệu tham khảo bên dưới để nêu chỉ số, kĩ năng, duyên, mốc mở và nguyên liệu. Nếu dữ liệu chưa có hoặc không chắc chắn, hãy nói thẳng là chưa có trong dữ liệu app — TUYỆT ĐỐI không bịa số liệu.`
+- **Ưu tiên tuyệt đối dữ liệu nội bộ được cung cấp bên dưới** (đặc biệt là mục "Kho kiến thức chuẩn đã xác minh" từ ảnh chụp màn hình game bản Global và dữ liệu Sức mạnh Orochi — nếu dữ liệu wiki 98qvtw có điểm khác biệt thì luôn lấy theo ảnh chụp bản Global đã xác minh).
+- Khi trích dẫn thông tin từ Kho kiến thức chuẩn hoặc nguồn bên ngoài, hãy ghi rõ tên nguồn (source) và kèm đường dẫn (sourceUrl) nếu có.
+- **CHỈ sử dụng đúng nguyên văn URL được cung cấp trong dữ liệu nội bộ hoặc danh sách Nguồn tham khảo uy tín** (ví dụ kênh YouTube tnus98 / Qv98 Vietnam PHẢI dùng đúng link \`https://www.youtube.com/@tnus98\`, TUYỆT ĐỐI không tự đoán hay bịa URL khác).
+- Nếu dữ liệu nội bộ KHÔNG có thông tin${webSearchEnabled ? ' và tìm kiếm web không có kết quả xác thực' : ''}, hãy nói rõ là chưa có thông tin trong dữ liệu app và gợi ý người dùng tra thêm tại các nguồn cộng đồng uy tín (${sourceListStr}) — TUYỆT ĐỐI không tự suy diễn hay bịa số liệu/kỹ năng.${
+      webSearchEnabled
+        ? `\n- Khi cần tra cứu thêm ngoài dữ liệu nội bộ bằng Google Search, hãy ưu tiên tìm thông tin từ các nguồn cộng đồng uy tín: ${sourceListStr}.`
+        : ''
+    }`
   );
+
+  // 0. Verified Knowledge Base & Glossary (HIGHEST PRIORITY)
+  const matchedKnowledge = retrieveVerifiedKnowledge(question, verifiedKnowledge, tokens, 4);
+  if (matchedKnowledge.length > 0) {
+    const kbText = matchedKnowledge
+      .map((item) =>
+        [
+          `• [${item.category}] ${item.title}`,
+          `  Nội dung: ${item.content}`,
+          item.note ? `  Lưu ý xác minh: ${item.note}` : '',
+          `  Nguồn: ${item.source}${item.sourceUrl ? ` (${item.sourceUrl})` : ''}`,
+        ]
+          .filter(Boolean)
+          .join('\n')
+      )
+      .join('\n\n');
+    sections.push(`## Kho kiến thức chuẩn đã xác minh (ƯU TIÊN TUYỆT ĐỐI)\n${kbText}`);
+  }
+
+  // 0.5. Structured Orochi Power data (all 8 elements + user's selected build + Global screenshots)
+  const orochiMatch = retrieveOrochiPowerSnippets(question, tokens);
+  const orochiCitations: AiCitation[] = [];
+  if (orochiMatch) {
+    sections.push(
+      `## Dữ liệu Sức mạnh Orochi chuẩn bản Global (đối chiếu 48 ảnh chụp trong game)\n${orochiMatch.text}`
+    );
+    for (const el of orochiMatch.matchedElements.slice(0, 2)) {
+      orochiCitations.push({
+        title: `Sức mạnh Orochi · ${el.order}. ${el.nameVi} (${el.nameEn} — ${el.targetLabel})`,
+        source: 'Dữ liệu Sức mạnh Orochi (48 ảnh chụp game Global)',
+        sourceUrl: `#/feature/${encodeURIComponent('sức-mạnh-orochi')}?element=${el.id}`,
+        kind: 'orochi',
+      });
+    }
+  }
 
   // 1. User's owned roster & saved teams
   const fighterById = new Map(data.fighters.map((f) => [f.id, f]));
@@ -424,11 +511,11 @@ Quy tắc trả lời:
     sections.push(`## Mùa giải S2\n${sText.slice(0, 700)}`);
   }
 
-  const matchedKnowledge = data.knowledge
+  const matchedWikiKnowledge = data.knowledge
     .filter((art) => scoreText(art.title, fullQ, tokens) >= 3)
     .slice(0, 1);
-  if (matchedKnowledge.length > 0) {
-    const art = matchedKnowledge[0];
+  if (matchedWikiKnowledge.length > 0) {
+    const art = matchedWikiKnowledge[0];
     const body = art.sections
       .slice(0, 3)
       .map((sec) => `${sec.heading}: ${sec.lines.slice(0, 4).join(' ')}`)
@@ -448,7 +535,23 @@ Quy tắc trả lời:
     );
   }
 
-  return sections.join('\n\n');
+  // 7. Trusted external community sources reference
+  if (trustedSources.length > 0) {
+    const srcLines = trustedSources
+      .map((s) => `- ${s.name}: ${s.url} — ${s.description}`)
+      .join('\n');
+    sections.push(`## Nguồn tham khảo cộng đồng uy tín (gợi ý khi thiếu dữ liệu nội bộ)\n${srcLines}`);
+  }
+
+  return {
+    systemPrompt: sections.join('\n\n'),
+    matchedKnowledge,
+    orochiCitations,
+  };
+}
+
+export function buildSystemPrompt(question: string, data: RagDataSources): string {
+  return buildRagContext(question, data).systemPrompt;
 }
 
 // --- Provider API calls ---
@@ -460,11 +563,18 @@ function normalizeOpenAiEndpoint(baseUrl: string): string {
   return `${clean}/chat/completions`;
 }
 
+interface GeminiCallOutput {
+  text: string;
+  webCitations: AiCitation[];
+  usedWebSearch: boolean;
+}
+
 async function callGemini(
   settings: ProviderUserSettings,
   systemPrompt: string,
-  history: ChatMessage[]
-): Promise<string> {
+  history: ChatMessage[],
+  enableWebSearch: boolean
+): Promise<GeminiCallOutput> {
   const model = (settings.model || 'gemini-3.5-flash-lite').trim();
   const base = (
     settings.baseUrl || 'https://generativelanguage.googleapis.com/v1beta'
@@ -476,18 +586,33 @@ async function callGemini(
     parts: [{ text: m.content }],
   }));
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
+  const execute = async (withSearch: boolean) => {
+    const body: Record<string, unknown> = {
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents,
       generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 1500,
+        temperature: 0.35,
+        maxOutputTokens: 1600,
       },
-    }),
-  });
+    };
+    if (withSearch) {
+      body.tools = [{ google_search: {} }];
+    }
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  };
+
+  let usedSearch = enableWebSearch;
+  let res = await execute(enableWebSearch);
+
+  // Nếu model cụ thể không hỗ trợ google_search tool (HTTP 400), tự thử lại không bật tool để không làm hỏng chat
+  if (!res.ok && enableWebSearch && res.status === 400) {
+    usedSearch = false;
+    res = await execute(false);
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -495,14 +620,41 @@ async function callGemini(
   }
 
   const json = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
+    candidates?: {
+      content?: { parts?: { text?: string }[] };
+      groundingMetadata?: {
+        groundingChunks?: { web?: { uri?: string; title?: string } }[];
+        webSearchQueries?: string[];
+      };
+    }[];
   };
-  const reply = json.candidates?.[0]?.content?.parts
+  const candidate = json.candidates?.[0];
+  const reply = candidate?.content?.parts
     ?.map((p) => p.text || '')
     .join('')
     .trim();
   if (!reply) throw new Error('Gemini không trả về nội dung phản hồi.');
-  return reply;
+
+  const webCitations: AiCitation[] = [];
+  const seenUrls = new Set<string>();
+  for (const chunk of candidate?.groundingMetadata?.groundingChunks || []) {
+    const uri = chunk.web?.uri?.trim();
+    const title = chunk.web?.title?.trim();
+    if (!uri || seenUrls.has(uri)) continue;
+    seenUrls.add(uri);
+    webCitations.push({
+      title: title || uri,
+      source: title || 'Google Search',
+      sourceUrl: uri,
+      kind: 'web',
+    });
+  }
+
+  const actuallySearched =
+    usedSearch &&
+    (webCitations.length > 0 || (candidate?.groundingMetadata?.webSearchQueries?.length ?? 0) > 0);
+
+  return { text: reply, webCitations, usedWebSearch: actuallySearched };
 }
 
 async function callOpenAICompatible(
@@ -576,7 +728,11 @@ export async function sendAiChatMessage(
   }
 
   const lastUserMsg = [...history].reverse().find((m) => m.role === 'user')?.content || '';
-  const systemPrompt = buildSystemPrompt(lastUserMsg, data);
+  const [verifiedKnowledge, trustedSources] = await Promise.all([
+    getAllVerifiedKnowledge(),
+    getAllTrustedSources(),
+  ]);
+  const suggestedLinks = buildCommunitySearchLinks(lastUserMsg, trustedSources);
 
   // Build attempt queue: activeProvider first, then configured fallbackOrder entries with saved keys
   const queue: AiProviderId[] = [primaryId];
@@ -598,17 +754,35 @@ export async function sendAiChatMessage(
     const preset = getProviderPreset(providerId);
     const settings = config.providers[providerId];
     const model = (settings.model || preset.defaultModel).trim();
+    const allowWeb = providerId === 'gemini' && config.enableWebSearch;
+    const rag = buildRagContext(lastUserMsg, data, verifiedKnowledge, trustedSources, allowWeb);
 
     try {
-      const content =
-        providerId === 'gemini'
-          ? await callGemini(settings, systemPrompt, history)
-          : await callOpenAICompatible(providerId, settings, systemPrompt, history);
+      let content = '';
+      let webCitations: AiCitation[] = [];
+      let usedWebSearch = false;
+
+      if (providerId === 'gemini') {
+        const out = await callGemini(settings, rag.systemPrompt, history, allowWeb);
+        content = out.text;
+        webCitations = out.webCitations;
+        usedWebSearch = out.usedWebSearch;
+      } else {
+        content = await callOpenAICompatible(providerId, settings, rag.systemPrompt, history);
+      }
 
       const fallbackNotice =
         rateLimitedNames.length > 0
           ? `Đã chuyển sang ${preset.label} do ${rateLimitedNames.join(', ')} chạm giới hạn 429`
           : undefined;
+
+      const kbCitations: AiCitation[] = rag.matchedKnowledge.map((it) => ({
+        title: it.title,
+        source: it.source,
+        sourceUrl: it.sourceUrl || undefined,
+        kind: 'knowledge',
+      }));
+      const citations = [...kbCitations, ...rag.orochiCitations, ...webCitations];
 
       return {
         content,
@@ -616,6 +790,9 @@ export async function sendAiChatMessage(
         providerLabel: preset.label,
         model,
         fallbackNotice,
+        citations,
+        suggestedLinks,
+        usedWebSearch,
       };
     } catch (err) {
       lastErr = err;

@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-ssr
+raw-game-files/
 *.local
 .env
 .env.*
@@ -10,3 +11,4 @@ dist-ssr
 npm-debug.log*
 .DS_Store
 Thumbs.db
+raw-game-files/
