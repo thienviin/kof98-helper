@@ -1,5 +1,5 @@
 {
-  "version": "2027-01-01T10:30:19.032Z",
+  "version": "2027-01-02T09:47:21.035Z",
   "source": "https://www.98qvtw.com",
   "excluded": [
     "thông-báo-nph",
@@ -19,10 +19,10 @@
     "hasSeason": true
   },
   "hashes": {
-    "fighters": "182843b18d0b465b",
-    "strikers": "b74cf01d9961b154",
-    "features": "cfe3b4e18acb66bd",
-    "knowledge": "029f4852ed86fdc0",
-    "season": "134d699a8b62984c"
+    "fighters": "295f96591110d3ae",
+    "strikers": "4cc5a2c8bbd9d489",
+    "features": "1c40b168e1026a26",
+    "knowledge": "4aa5a85444ee31b7",
+    "season": "b08c4a6d1a5281ee"
   }
 }
